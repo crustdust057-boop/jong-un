@@ -66,14 +66,14 @@
   #backBtn { padding: 10px 14px; }
 
   /* Home menu — big tiles */
-  .menu { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: center; }
+  .menu { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto auto auto; gap: 14px; }
   .tile { background: var(--lav); color: var(--ink); border-radius: 22px;
           min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center;
           gap: 8px; font-size: 1.1rem; font-weight: 600; box-shadow: 0 4px 0 var(--navy-dark); }
   .tile .ico { font-size: 2.6rem; }
   .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-dark); }
   .tile.wide { grid-column: span 2; min-height: 110px; background: #fff; }
-  .home-stat { grid-column: span 2; text-align: center; color: var(--on-navy-soft); font-size: 1.05rem; margin-bottom: 8px; }
+  .home-stat { grid-column: span 2; align-self: center; text-align: center; color: var(--on-navy-soft); font-size: 1.05rem; }
   .home-stat b { display: block; font-size: 3rem; color: var(--on-navy); line-height: 1.1; }
 
   /* Flashcard */
