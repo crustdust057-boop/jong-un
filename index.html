@@ -66,13 +66,13 @@
   #backBtn { padding: 10px 14px; }
 
   /* Home menu — big tiles */
-  .menu { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto auto auto; gap: 14px; }
+  .menu { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto auto auto auto; gap: 12px; }
   .tile { background: var(--lav); color: var(--ink); border-radius: 22px;
-          min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          min-height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center;
           gap: 8px; font-size: 1.1rem; font-weight: 600; box-shadow: 0 4px 0 var(--navy-dark); }
-  .tile .ico { font-size: 2.6rem; }
+  .tile .ico { font-size: 2.4rem; }
   .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-dark); }
-  .tile.wide { grid-column: span 2; min-height: 110px; background: #fff; }
+  .tile.wide { grid-column: span 2; min-height: 84px; flex-direction: row; gap: 12px; }
   .home-stat { grid-column: span 2; align-self: center; text-align: center; color: var(--on-navy-soft); font-size: 1.05rem; }
   .home-stat b { display: block; font-size: 3rem; color: var(--on-navy); line-height: 1.1; }
 
@@ -112,7 +112,44 @@
   details.group[open] summary::after { content: "▴"; }
   details.group summary input { width: 22px; height: 22px; flex: 0 0 auto; margin: 0; }
   input[type=checkbox] { accent-color: var(--ink); }
+  .cat-edit { padding: 4px 9px; margin-left: 8px; font-size: .85rem; }
   .edit-form { padding: 6px 0 2px; border-bottom: 1px solid var(--line); }
+  /* Quiz / flashcard sets, coloured by last attempt */
+  .legend { color: var(--on-navy-soft); font-size: .8rem; text-align: center; margin: 0 0 10px; }
+  .qitem { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; }
+  .qtop { display: flex; align-items: center; gap: 8px; }
+  .qmore { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(42, 67, 130, .15); }
+  .qdates { font-size: .85rem; color: var(--muted); margin-bottom: 10px; }
+  .qitem .t { flex: 1; min-width: 0; }
+  .qitem .t b { display: block; }
+  .qitem .t span { color: var(--muted); font-size: .9rem; }
+  .qtop button { padding: 10px 14px; flex: 0 0 auto; }
+  .qtop .more-b { padding: 10px 12px; }
+  .qitem.q-green  { background: #d6f1e1; }
+  .qitem.q-yellow { background: #fff0bd; }
+  .qitem.q-red    { background: #fbd6de; }
+  .qitem.smart { background: var(--lav); }
+  .root-results { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .root-results button { text-align: left; font-weight: 400; }
+
+  .dup { background: #fff0bd; color: #6b4e00; border-radius: 12px; padding: 12px; }
+
+  /* Songs */
+  .lyrics { line-height: 2.1; font-size: 1.05rem; }
+  .lyrics .tok { cursor: pointer; border-radius: 6px; padding: 1px 2px; }
+  .lyrics .tok.known { background: #ffd1e3; color: #8c1d4f; }
+  .lyrics .tok.sure { background: #ffeef4; color: #8c1d4f; }          /* marked "I know this" */
+  .lyrics .tok.ign { color: #a39fb8; cursor: default; }               /* ignored / singing sounds */
+  .lyrics .tok.ign.mine { cursor: pointer; }
+  .lyrics .tag { color: #a39fb8; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .bar-track { height: 10px; background: var(--soft); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+  .bar-fill { height: 100%; background: #f07a98; border-radius: 99px; }
+  .chip { display: inline-block; background: var(--soft); color: var(--ink); border-radius: 99px;
+          padding: 6px 12px; margin: 6px 6px 0 0; font-size: .9rem; }
+  #sheetBack { position: fixed; inset: 0; background: rgba(15, 25, 50, .5); z-index: 10; }
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; max-width: 520px; margin: 0 auto;
+           background: var(--card); border-radius: 22px 22px 0 0; max-height: 85vh; overflow-y: auto;
+           padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
 
   /* Progress */
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -133,7 +170,7 @@
   <!-- ========== LOGIN ========== -->
   <section id="login" class="hidden">
     <h1>Talunan 🧸</h1>
-    <div style="margin-bottom:18px"></div>    
+    <div style="margin-bottom:18px"></div>
     <div class="card">
       <label>Email</label>
       <input id="email" type="email" autocomplete="email">
@@ -162,18 +199,27 @@
       <button class="tile" data-go="quizzes"><span class="ico">✏️</span>Quiz</button>
       <button class="tile" data-go="add"><span class="ico">➕</span>Add word</button>
       <button class="tile" data-go="words"><span class="ico">📖</span>Words</button>
-      <button class="tile wide" data-go="progress"><span class="ico">📈</span>Progress</button>
+      <button class="tile" data-go="forms"><span class="ico">🌱</span>Word forms</button>
+      <button class="tile" data-go="progress"><span class="ico">📈</span>Progress</button>
+      <button class="tile wide" data-go="songs"><span class="ico">🎵</span>Songs</button>
     </div>
 
     <!-- Flashcards -->
     <div id="view-flash" class="hidden">
+      <div class="legend">⚪ not taken · 🟢 full marks · 🟡 1–3 mistakes · 🔴 4+ mistakes</div>
+      <div id="flashSets"></div>
+    </div>
+
+    <!-- Studying one flashcard set -->
+    <div id="view-flashplay" class="hidden">
       <div id="practiceCard" class="card flash"></div>
     </div>
 
     <!-- Quiz list -->
     <div id="view-quizzes" class="hidden">
       <button class="full" id="newQuizBtn" style="margin-bottom:14px">＋ Create a quiz</button>
-      <div class="card" id="quizList"></div>
+      <div class="legend">⚪ not taken · 🟢 full marks · 🟡 1–3 mistakes · 🔴 4+ mistakes</div>
+      <div id="quizList"></div>
     </div>
 
     <!-- Quiz builder -->
@@ -206,6 +252,84 @@
       <div id="quizCard" class="card flash"></div>
     </div>
 
+    <!-- Word forms: list + pick words to practise -->
+    <div id="view-forms" class="hidden">
+      <div class="row" style="margin-bottom:12px">
+        <button id="formPracticeBtn">🃏 Practice</button>
+        <button id="formQuizBtn" style="background:#fff">✏️ Quiz</button>
+      </div>
+      <button class="secondary full" id="addFormsBtn" style="margin-bottom:16px">＋ Add forms</button>
+      <div class="row" style="align-items:center;margin-bottom:10px">
+        <b style="color:var(--on-navy)">Root words <span id="formPickCount" style="font-weight:400;color:var(--on-navy-soft)"></span></b>
+        <div style="flex:0"><button class="secondary" id="formSelectAllBtn" style="white-space:nowrap">Clear all</button></div>
+      </div>
+      <div id="formMsg" class="msg" style="color:var(--on-navy);margin:0 0 10px"></div>
+      <div id="formList"></div>
+    </div>
+
+    <!-- Add forms -->
+    <div id="view-formadd" class="hidden">
+      <div class="card">
+        <label>Root word</label>
+        <input id="fRootSearch" type="search" placeholder="🔍 Type to find a word" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <div id="fRootResults" class="root-results"></div>
+        <label>Form</label>
+        <input id="fForm" placeholder="e.g. kumakain" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <label>Which form?</label>
+        <input id="fLabel" list="formLabels" placeholder="e.g. Ongoing">
+        <datalist id="formLabels"></datalist>
+        <label>English meaning (optional)</label>
+        <input id="fEnglish" placeholder="e.g. is eating">
+        <label>Pronunciation (optional)</label>
+        <div class="row">
+          <button class="secondary" id="fRecBtn">🎙️ Record</button>
+          <button class="secondary hidden" id="fClearRecBtn">Remove</button>
+        </div>
+        <audio id="fRecPreview" controls class="hidden" style="width:100%;margin-top:10px"></audio>
+        <div style="margin-top:18px"><button id="fSaveBtn" class="full">Save form</button></div>
+        <div id="fMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <!-- Practising / quizzing word forms -->
+    <div id="view-formplay" class="hidden">
+      <div id="formCard" class="card flash"></div>
+    </div>
+
+    <!-- Songs list -->
+    <div id="view-songs" class="hidden">
+      <button class="full" id="addSongBtn" style="margin-bottom:14px">＋ Add a song</button>
+      <div id="songList"></div>
+    </div>
+
+    <!-- Add / edit a song -->
+    <div id="view-songadd" class="hidden">
+      <div class="card">
+        <label>Song title</label>
+        <input id="sTitle">
+        <label>Artist (optional)</label>
+        <input id="sArtist">
+        <label>Listen link (optional)</label>
+        <input id="sLink" type="url" placeholder="YouTube or Spotify link">
+        <label>Note (optional)</label>
+        <input id="sNote" placeholder="e.g. this one reminds me of you 💕">
+        <label>Lyrics</label>
+        <textarea id="sLyrics" rows="12" placeholder="Paste the lyrics here"></textarea>
+        <div style="margin-top:18px"><button id="sSaveBtn" class="full">Save song</button></div>
+        <div id="sMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <!-- Reading a song -->
+    <div id="view-song" class="hidden">
+      <div class="card" id="songHead"></div>
+      <div class="card lyrics" id="songLyrics"></div>
+      <div class="row" style="margin-bottom:14px">
+        <button class="secondary" id="songEditBtn">✏️ Edit song</button>
+        <button class="secondary" id="songDelBtn">🗑️ Delete song</button>
+      </div>
+    </div>
+
     <!-- Add word -->
     <div id="view-add" class="hidden">
       <div class="card">
@@ -215,7 +339,7 @@
         <input id="english" placeholder="e.g. love / expensive">
         <div class="sub" style="margin-top:4px">Tip: separate different meanings with / — any of them counts as correct in quizzes.</div>
         <label>Category (optional)</label>
-        <input id="category" list="catOptions" placeholder="e.g. Food, Feelings">
+        <input id="category" list="catOptions" placeholder="e.g. Food, Feelings, Phrases">
         <datalist id="catOptions"></datalist>
         <label>Note or example (optional)</label>
         <textarea id="note" rows="2" placeholder="e.g. Mahal kita = I love you"></textarea>
@@ -239,6 +363,10 @@
         <button data-group="month" class="on">By month</button>
         <button data-group="category">By category</button>
       </div>
+      <div class="seg hidden" id="catSort">
+        <button data-sort="az" class="on">A–Z</button>
+        <button data-sort="recent">Recently added</button>
+      </div>
       <div id="wordList"></div>
     </div>
 
@@ -256,6 +384,10 @@
     </div>
   </section>
 </main>
+
+<!-- Pop-up panel for tapped song words -->
+<div id="sheetBack" class="hidden"></div>
+<div id="sheet" class="hidden"></div>
 
 <script>
 // Days until a flashcard comes back, per box level
@@ -322,10 +454,13 @@ $("logoutBtn").onclick = async () => { await sb.auth.signOut(); showLogin(); };
 const VIEWS = {
   home: "Talunan 🧸", flash: "Flashcards", quizzes: "Quizzes", quizbuild: "New quiz",
   quiztake: "Quiz", add: "Add a word", words: "Words", progress: "Progress",
+  forms: "Word forms", formadd: "Add forms", formplay: "Word forms", flashplay: "Flashcards",
+  songs: "Songs", songadd: "Add a song", song: "Song",
 };
 let backTarget = "home";
 
 function go(view, back = "home") {
+  closeSheet();
   Object.keys(VIEWS).forEach(v => $("view-" + v).classList.toggle("hidden", v !== view));
   $("pageTitle").textContent = VIEWS[view];
   $("backBtn").classList.toggle("hidden", view === "home");
@@ -335,28 +470,35 @@ function go(view, back = "home") {
   window.scrollTo(0, 0);
   if (view === "home") loadWordCount();
   if (view === "add") loadCategories();
-  if (view === "flash") loadPractice();
+  if (view === "flash") loadFlashSets();
   if (view === "quizzes") loadQuizzes();
   if (view === "quizbuild") loadBuilder();
   if (view === "words") loadWords();
   if (view === "progress") loadProgress();
+  if (view === "forms") loadForms();
+  if (view === "formadd") loadFormAdd();
+  if (view === "songs") loadSongs();
+  if (view === "songadd") loadSongForm();
+  if (view === "song") renderSong(true);
 }
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
 $("backBtn").onclick = () => go(backTarget);
-const DEFAULT_CATS = ["Food & drinks", "Feelings", "Family & people", "Greetings", "Daily life", "Places"];
-async function loadCategories() {
-  const { data } = await sb.from("words").select("category");
-  const used = (data || []).map(w => w.category).filter(Boolean);
-  const cats = [...new Set([...DEFAULT_CATS, ...used])].sort();
-  $("catOptions").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
-}
-// ============================================================
-// 3. AUDIO HELPERS
-// ============================================================
+
 async function loadWordCount() {
   const { count, error } = await sb.from("words").select("*", { count: "exact", head: true });
   $("wordCount").textContent = error ? "–" : count;
 }
+
+async function loadCategories() {
+  const { data } = await sb.from("words").select("category");
+  const used = (data || []).map(w => w.category).filter(Boolean);
+  const cats = [...new Set(used)].sort();
+  $("catOptions").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+}
+
+// ============================================================
+// 3. AUDIO HELPERS
+// ============================================================
 const urlCache = {};
 async function playAudio(path) {
   if (!urlCache[path]) {
@@ -372,11 +514,118 @@ function pickMimeType() {
 }
 
 // ============================================================
-// 4. FLASHCARDS
+// 4. QUIZ SETS (shared by Flashcards and Quizzes)
 // ============================================================
-let queue = [], current = 0, reviewedThisSession = 0;
+// Colour from the LAST attempt: full marks → green, 1–3 mistakes → yellow, 4+ → red
+function quizStatus(last) {
+  if (!last) return { cls: "", text: "not taken yet" };
+  const mistakes = last.total - last.score;
+  const cls = mistakes === 0 ? "q-green" : mistakes <= 3 ? "q-yellow" : "q-red";
+  return { cls, text: `last ${last.score}/${last.total}` };
+}
 
-async function loadPractice(anyway = false) {
+async function fetchQuizSets() {
+  const [qz, at] = await Promise.all([
+    sb.from("quizzes").select("id, title, direction, created_at, quiz_words(count)").order("created_at", { ascending: false }),
+    sb.from("quiz_attempts").select("quiz_id, score, total, taken_at").eq("user_id", LEARNER_ID).order("taken_at", { ascending: false }),
+  ]);
+  if (qz.error || at.error) throw (qz.error || at.error);
+  const last = {};
+  at.data.forEach(a => { if (!last[a.quiz_id]) last[a.quiz_id] = a; });   // newest first, so first seen = last attempt
+  return qz.data.map(q => ({ ...q, n: q.quiz_words?.[0]?.count ?? 0, last: last[q.id] }));
+}
+
+const fmtDate = d => new Date(d).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" });
+
+// One row for a quiz/flashcard set. ⋯ opens dates + rename + delete.
+// Flashcard sets ARE quizzes (same database row), so renaming/deleting here changes both screens.
+function quizItem(q, sub, btnLabel, onStart, reload) {
+  const st = quizStatus(q.last);
+  const el = document.createElement("div");
+  el.className = "qitem " + st.cls;
+  el.innerHTML = `
+    <div class="qtop">
+      <div class="t"><b>${esc(q.title)}</b><span>${sub} · ${st.text}</span></div>
+      <button class="good start-b">${btnLabel}</button>
+      <button class="secondary more-b" aria-label="More options">⋯</button>
+    </div>
+    <div class="qmore hidden">
+      <div class="qdates">Created ${fmtDate(q.created_at)} · ${q.last ? "Last attempted " + fmtDate(q.last.taken_at) : "Never attempted"}</div>
+      <div class="row">
+        <button class="secondary rename-b">✏️ Rename</button>
+        <button class="secondary del-b">🗑️ Delete</button>
+      </div>
+    </div>`;
+  const more = el.querySelector(".qmore");
+  el.querySelector(".start-b").onclick = onStart;
+  el.querySelector(".more-b").onclick = () => more.classList.toggle("hidden");
+
+  el.querySelector(".del-b").onclick = async () => {
+    if (!confirm(`Delete “${q.title}”?\n\nThis deletes both the quiz and its flashcard set, plus its scores. Your words stay.`)) return;
+    const { error } = await sb.from("quizzes").delete().eq("id", q.id);
+    if (error) return alert(error.message);
+    reload();
+  };
+
+  el.querySelector(".rename-b").onclick = () => {
+    more.innerHTML = `<input class="rn-input" value="${esc(q.title)}">
+      <div class="row" style="margin-top:8px"><button class="secondary rn-cancel">Cancel</button><button class="rn-save">Save</button></div>`;
+    const input = more.querySelector(".rn-input");
+    input.focus(); input.select();
+    more.querySelector(".rn-cancel").onclick = reload;
+    const save = async () => {
+      const title = input.value.trim();
+      if (!title) return input.focus();
+      const { error } = await sb.from("quizzes").update({ title }).eq("id", q.id);
+      if (error) return alert(error.message);
+      reload();
+    };
+    more.querySelector(".rn-save").onclick = save;
+    input.addEventListener("keydown", e => { if (e.key === "Enter") save(); });
+  };
+  return el;
+}
+
+// ============================================================
+// 4b. FLASHCARDS
+// ============================================================
+let queue = [], current = 0, reviewedThisSession = 0, flashSet = null;
+
+async function loadFlashSets() {
+  const box = $("flashSets");
+  box.innerHTML = `<div class="card">Loading…</div>`;
+  let sets;
+  try { sets = await fetchQuizSets(); }
+  catch (e) { box.innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+
+  box.innerHTML = sets.length ? "" : `<div class="card muted">No sets yet. Every quiz you create shows up here as a flashcard set.</div>`;
+  sets.forEach(q => box.appendChild(quizItem(q, `${q.n} words`, "Study", () => startSet(q), loadFlashSets)));
+
+  // Extra: spaced-repetition review across all words
+  const smart = document.createElement("div");
+  smart.className = "qitem smart";
+  smart.innerHTML = `<div class="qtop"><div class="t"><b>🔁 Smart review</b><span>all words that are due for review</span></div>
+    <button class="good">Study</button></div>`;
+  smart.querySelector("button").onclick = () => startSmart();
+  box.appendChild(smart);
+}
+
+async function startSet(q) {
+  flashSet = q;
+  go("flashplay", "flash");
+  $("pageTitle").textContent = q.title;
+  $("practiceCard").innerHTML = "Loading…";
+  const { data, error } = await sb.from("quiz_words").select("words(*)").eq("quiz_id", q.id);
+  if (error) { $("practiceCard").innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+  queue = shuffle(data.map(r => r.words).filter(Boolean));
+  current = 0; reviewedThisSession = 0;
+  showCard();
+}
+
+async function startSmart(anyway = false) {
+  flashSet = null;
+  go("flashplay", "flash");
+  $("pageTitle").textContent = "Smart review";
   const box = $("practiceCard");
   box.innerHTML = "Loading…";
   let q = sb.from("words").select("*");
@@ -391,12 +640,25 @@ async function loadPractice(anyway = false) {
 function showCard() {
   const box = $("practiceCard");
   if (current >= queue.length) {
+    if (flashSet) {   // finished a quiz set → offer the quiz
+      box.innerHTML = `
+        <div style="font-size:3rem">🎉</div>
+        <div class="word" style="font-size:1.5rem">Tapos na! (Done!)</div>
+        <div class="note">${reviewedThisSession} cards reviewed. Feeling confident?</div>
+        <div class="row" style="margin-top:22px">
+          <button class="secondary" id="studyAgainBtn">Study again</button>
+          <button class="good" id="toQuizBtn">Take the quiz →</button>
+        </div>`;
+      $("studyAgainBtn").onclick = () => startSet(flashSet);
+      $("toQuizBtn").onclick = () => startQuiz(flashSet);
+      return;
+    }
     box.innerHTML = `
       <div style="font-size:3rem">🎉</div>
       <div class="word" style="font-size:1.5rem">${queue.length ? "Tapos na! (Done!)" : "All caught up!"}</div>
       <div class="note">${reviewedThisSession ? reviewedThisSession + " cards reviewed" : "No cards due right now."}</div>
       <div style="margin-top:20px"><button class="secondary" id="anywayBtn">Practise extra anyway</button></div>`;
-    $("anywayBtn").onclick = () => loadPractice(true);
+    $("anywayBtn").onclick = () => startSmart(true);
     return;
   }
   const w = queue[current];
@@ -421,7 +683,7 @@ function showCard() {
 
 async function answerCard(w, correct) {
   reviewedThisSession++;
-  if (isLearner()) {
+  if (isLearner()) {   // keeps spaced-repetition levels + "words learned" up to date
     const box = correct ? Math.min(w.box + 1, INTERVALS.length - 1) : 0;
     const due = new Date(Date.now() + INTERVALS[box] * 86400000).toISOString();
     await Promise.all([
@@ -439,40 +701,16 @@ async function answerCard(w, correct) {
 // ============================================================
 async function loadQuizzes() {
   const list = $("quizList");
-  list.innerHTML = "Loading…";
-  const [qz, at] = await Promise.all([
-    sb.from("quizzes").select("id, title, direction, created_at, quiz_words(count)").order("created_at", { ascending: false }),
-    sb.from("quiz_attempts").select("quiz_id, score, total, taken_at").eq("user_id", LEARNER_ID).order("taken_at", { ascending: false }),
-  ]);
-  if (qz.error || at.error) { list.innerHTML = `<div class="err">${esc((qz.error || at.error).message)}</div>`; return; }
-  if (!qz.data.length) { list.innerHTML = `<div class="muted">No quizzes yet — create the first one!</div>`; return; }
-
-  const best = {}, last = {};
-  at.data.forEach(a => {
-    if (!last[a.quiz_id]) last[a.quiz_id] = a;
-    const pct = a.total ? a.score / a.total : 0;
-    if (!best[a.quiz_id] || pct > best[a.quiz_id].pct) best[a.quiz_id] = { ...a, pct };
-  });
+  list.innerHTML = `<div class="card">Loading…</div>`;
+  let sets;
+  try { sets = await fetchQuizSets(); }
+  catch (e) { list.innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  if (!sets.length) { list.innerHTML = `<div class="card muted">No quizzes yet — create the first one!</div>`; return; }
 
   list.innerHTML = "";
-  qz.data.forEach(q => {
-    const n = q.quiz_words?.[0]?.count ?? 0;
-    const b = best[q.id];
-    const row = document.createElement("div");
-    row.className = "w";
-    row.innerHTML = `
-      <div class="t"><b>${esc(q.title)}</b>
-        <span>${n} words · ${q.direction === "en_tl" ? "English → Tagalog" : "Tagalog → English"}
-        ${b ? ` · best ${b.score}/${b.total}` : " · not taken yet"}</span></div>
-      <button class="good take-b">Start</button>
-      <button class="secondary del-b">🗑️</button>`;
-    row.querySelector(".take-b").onclick = () => startQuiz(q);
-    row.querySelector(".del-b").onclick = async () => {
-      if (!confirm(`Delete quiz “${q.title}”? (The words themselves stay.)`)) return;
-      await sb.from("quizzes").delete().eq("id", q.id);
-      loadQuizzes();
-    };
-    list.appendChild(row);
+  sets.forEach(q => {
+    const dir = q.direction === "en_tl" ? "English → Tagalog" : "Tagalog → English";
+    list.appendChild(quizItem(q, `${q.n} words · ${dir}`, "Start", () => startQuiz(q), loadQuizzes));
   });
 }
 $("newQuizBtn").onclick = () => go("quizbuild", "quizzes");
@@ -571,7 +809,6 @@ document.querySelectorAll("#pickToggle button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#pickToggle button").forEach(x => x.classList.toggle("on", x === b));
   renderPicker();
 });
-
 $("saveQuizBtn").onclick = async () => {
   const ids = [...picked];
   const title = $("quizTitle").value.trim() || "Quiz " + new Date().toLocaleDateString("en-SG", { day: "numeric", month: "short" });
@@ -674,76 +911,714 @@ async function finishQuiz() {
       <button id="qDone">Done</button>
     </div>
     <div class="msg muted" id="qSaveMsg"></div>`;
-  $("qRetry").onclick = () => startQuiz(quiz);
-  $("qDone").onclick = () => go("quizzes");
-
+  let saving = Promise.resolve();
   if (isLearner()) {
-    const { error } = await sb.from("quiz_attempts").insert({ quiz_id: quiz.id, score, total, answers: qResults });
-    $("qSaveMsg").innerHTML = error ? `<span class="err">Score not saved: ${esc(error.message)}</span>` : "Score saved ✓";
+    $("qSaveMsg").textContent = "Saving score…";
+    saving = sb.from("quiz_attempts").insert({ quiz_id: quiz.id, score, total, answers: qResults })
+      .then(({ error }) => {
+        $("qSaveMsg").innerHTML = error ? `<span class="err">Score not saved: ${esc(error.message)}</span>` : "Score saved ✓";
+      });
   } else {
     $("qSaveMsg").textContent = "Practice run — only the learner's scores are saved.";
   }
+  $("qRetry").onclick = async () => { await saving; startQuiz(quiz); };
+  $("qDone").onclick = async () => { await saving; go("quizzes"); };
 }
 
 // ============================================================
 // 8. ADD WORD (with optional recording)
 // ============================================================
-let recorder = null, chunks = [], recordedBlob = null;
-
-$("recBtn").onclick = async () => {
-  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const mimeType = pickMimeType();
-    recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-    chunks = [];
-    recorder.ondataavailable = e => chunks.push(e.data);
-    recorder.onstop = () => {
-      stream.getTracks().forEach(t => t.stop());
-      recordedBlob = new Blob(chunks, { type: recorder.mimeType });
-      $("recPreview").src = URL.createObjectURL(recordedBlob);
-      $("recPreview").classList.remove("hidden");
-      $("clearRecBtn").classList.remove("hidden");
-      $("recBtn").textContent = "🎙️ Re-record";
-    };
-    recorder.start();
-    $("recBtn").innerHTML = `<span class="rec-dot"></span>Stop`;
-  } catch (e) {
-    $("addMsg").innerHTML = `<span class="err">Microphone not available: ${esc(e.message)}</span>`;
-  }
-};
-$("clearRecBtn").onclick = clearRecording;
-function clearRecording() {
-  recordedBlob = null;
-  $("recPreview").classList.add("hidden");
-  $("recPreview").removeAttribute("src");
-  $("clearRecBtn").classList.add("hidden");
-  $("recBtn").textContent = "🎙️ Record";
+// A reusable 🎙️ recorder: wire it to a Record button, a Remove button and an <audio> preview
+function makeRecorder(recBtn, clearBtn, preview, msgEl) {
+  let recorder = null, chunks = [], blob = null;
+  const clear = () => {
+    blob = null;
+    preview.classList.add("hidden");
+    preview.removeAttribute("src");
+    clearBtn.classList.add("hidden");
+    recBtn.textContent = "🎙️ Record";
+  };
+  recBtn.onclick = async () => {
+    if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = pickMimeType();
+      recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      chunks = [];
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        blob = new Blob(chunks, { type: recorder.mimeType });
+        preview.src = URL.createObjectURL(blob);
+        preview.classList.remove("hidden");
+        clearBtn.classList.remove("hidden");
+        recBtn.textContent = "🎙️ Re-record";
+      };
+      recorder.start();
+      recBtn.innerHTML = `<span class="rec-dot"></span>Stop`;
+    } catch (e) {
+      msgEl.innerHTML = `<span class="err">Microphone not available: ${esc(e.message)}</span>`;
+    }
+  };
+  clearBtn.onclick = clear;
+  return { get blob() { return blob; }, clear };
 }
+
+async function uploadAudio(blob) {
+  const ext = blob.type.includes("mp4") ? "m4a" : "webm";
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const { error } = await sb.storage.from("audio").upload(path, blob, { contentType: blob.type });
+  if (error) throw error;
+  return path;
+}
+
+// Is this Tagalog word already in the list? (ignores capitals, spaces and accents)
+async function findExisting(tagalog) {
+  const { data, error } = await sb.from("words").select("id, tagalog, english");
+  if (error) return [];
+  const k = norm(tagalog);
+  return data.filter(w => String(w.tagalog).split("/").some(t => norm(t) === k));
+}
+function dupWarning(dups, prefix) {
+  return `<div class="dup">⚠️ <b>${esc(dups[0].tagalog)}</b> already exists: ${dups.map(d => esc(d.english)).join("; ")}
+    <div class="row" style="margin-top:10px">
+      <button class="secondary" id="${prefix}DupCancel">Cancel</button>
+      <button id="${prefix}Anyway">Add anyway</button>
+    </div></div>`;
+}
+
+const wordRec = makeRecorder($("recBtn"), $("clearRecBtn"), $("recPreview"), $("addMsg"));
+let addAnyway = false;
+$("tagalog").addEventListener("input", () => { addAnyway = false; });
 
 $("saveBtn").onclick = async () => {
   const tagalog = $("tagalog").value.trim(), english = $("english").value.trim();
   const note = $("note").value.trim() || null;
   const category = $("category").value.trim() || null;
   if (!tagalog || !english) { $("addMsg").innerHTML = `<span class="err">Fill in both the word and its meaning.</span>`; return; }
+  if (!addAnyway) {
+    const dups = await findExisting(tagalog);
+    if (dups.length) {
+      $("addMsg").innerHTML = dupWarning(dups, "add");
+      $("addAnyway").onclick = () => { addAnyway = true; $("saveBtn").click(); };
+      $("addDupCancel").onclick = () => { $("addMsg").textContent = ""; };
+      return;
+    }
+  }
+  addAnyway = false;
   $("saveBtn").disabled = true;
   $("addMsg").textContent = "Saving…";
   const done = html => { $("addMsg").innerHTML = html; $("saveBtn").disabled = false; };
 
   let audio_path = null;
-  if (recordedBlob) {
-    const ext = recordedBlob.type.includes("mp4") ? "m4a" : "webm";
-    audio_path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await sb.storage.from("audio").upload(audio_path, recordedBlob, { contentType: recordedBlob.type });
-    if (error) return done(`<span class="err">Audio upload failed: ${esc(error.message)}</span>`);
+  if (wordRec.blob) {
+    try { audio_path = await uploadAudio(wordRec.blob); }
+    catch (e) { return done(`<span class="err">Audio upload failed: ${esc(e.message)}</span>`); }
   }
   const { error } = await sb.from("words").insert({ tagalog, english, note, audio_path, category });
   if (error) return done(`<span class="err">${esc(error.message)}</span>`);
 
   $("tagalog").value = $("english").value = $("note").value = "";
-  clearRecording();
+  wordRec.clear();
   done(`Saved “${esc(tagalog)}” ✅`);
 };
+
+// ============================================================
+// 8b. WORD FORMS (kain → kumain, kumakain, kakain, kinain…)
+// ============================================================
+const FORM_LABELS = [
+  "Infinitive", "Completed", "Ongoing", "Future",
+  "Object focus · infinitive", "Object focus · completed", "Object focus · ongoing", "Object focus · future",
+];
+const labelRank = l => { const i = FORM_LABELS.indexOf(l); return i < 0 ? 99 : i; };
+let formRoots = [], formPicked = new Set();
+
+async function loadForms() {
+  const list = $("formList");
+  list.innerHTML = `<div class="card">Loading…</div>`;
+  $("formMsg").textContent = "";
+  const { data, error } = await sb.from("word_forms").select("*, words(id, tagalog, english)").order("created_at");
+  if (error) { list.innerHTML = `<div class="card err">${esc(error.message)}</div>`; return; }
+
+  // Group the forms under their root word
+  const byRoot = new Map();
+  data.forEach(f => {
+    if (!f.words) return;
+    if (!byRoot.has(f.root_id)) byRoot.set(f.root_id, { root: f.words, forms: [] });
+    byRoot.get(f.root_id).forms.push(f);
+  });
+  formRoots = [...byRoot.values()].sort((a, b) => a.root.tagalog.localeCompare(b.root.tagalog));
+  formRoots.forEach(r => r.forms.sort((a, b) => labelRank(a.label) - labelRank(b.label)));
+  formPicked = new Set(formRoots.map(r => r.root.id));   // everything picked to start
+  renderForms();
+}
+
+function renderForms() {
+  const list = $("formList");
+  if (!formRoots.length) {
+    list.innerHTML = `<div class="card muted">No word forms yet. Tap “＋ Add forms” to add the first ones, e.g. kain → kumain, kumakain, kakain.</div>`;
+    updateFormCount(); return;
+  }
+  list.innerHTML = "";
+  formRoots.forEach(r => {
+    const det = document.createElement("details");
+    det.className = "group";
+    det.innerHTML = `<summary><input type="checkbox" class="gchk" ${formPicked.has(r.root.id) ? "checked" : ""}>
+      <span style="margin-left:10px">${esc(r.root.tagalog)} <span style="font-weight:400;color:var(--muted)">· ${esc(r.root.english)}</span></span>
+      <span class="n">${r.forms.length}</span></summary>`;
+    det.querySelector(".gchk").onchange = e => {
+      e.target.checked ? formPicked.add(r.root.id) : formPicked.delete(r.root.id);
+      updateFormCount();
+    };
+    r.forms.forEach(f => {
+      const row = document.createElement("div");
+      row.className = "w";
+      row.innerHTML = `<div class="t"><b>${esc(f.form)}</b><span>${esc(f.label)}${f.english ? " · " + esc(f.english) : ""}</span></div>
+        ${f.audio_path ? `<button class="secondary play-b">🔊</button>` : ""}
+        <button class="secondary del-b">🗑️</button>`;
+      if (f.audio_path) row.querySelector(".play-b").onclick = () => playAudio(f.audio_path);
+      row.querySelector(".del-b").onclick = async () => {
+        if (!confirm(`Delete “${f.form}”?`)) return;
+        if (f.audio_path) await sb.storage.from("audio").remove([f.audio_path]);
+        await sb.from("word_forms").delete().eq("id", f.id);
+        loadForms();
+      };
+      det.appendChild(row);
+    });
+    const add = document.createElement("button");
+    add.className = "secondary full";
+    add.style.margin = "10px 0 14px";
+    add.textContent = `＋ Add a form of “${r.root.tagalog}”`;
+    add.onclick = () => openFormAdd(r.root.id);
+    det.appendChild(add);
+    list.appendChild(det);
+  });
+  updateFormCount();
+}
+
+function updateFormCount() {
+  $("formPickCount").textContent = formRoots.length ? `(${formPicked.size}/${formRoots.length} picked)` : "";
+  $("formSelectAllBtn").textContent = formRoots.length && formPicked.size === formRoots.length ? "Clear all" : "Select all";
+}
+$("formSelectAllBtn").onclick = () => {
+  const all = formPicked.size === formRoots.length;
+  formPicked = new Set(all ? [] : formRoots.map(r => r.root.id));
+  renderForms();
+};
+$("addFormsBtn").onclick = () => openFormAdd(null);
+$("formPracticeBtn").onclick = () => startForms("practice");
+$("formQuizBtn").onclick = () => startForms("quiz");
+
+// ---- Adding forms ----
+let formRootPreset = null;
+function openFormAdd(rootId) { formRootPreset = rootId; go("formadd", "forms"); }
+
+const formRec = makeRecorder($("fRecBtn"), $("fClearRecBtn"), $("fRecPreview"), $("fMsg"));
+
+let fWords = [], fRootId = null;
+
+async function loadFormAdd() {
+  $("fMsg").textContent = "";
+  $("formLabels").innerHTML = FORM_LABELS.map(l => `<option value="${esc(l)}">`).join("");
+  fRootId = null; $("fRootSearch").value = ""; $("fRootResults").innerHTML = "";
+  const { data, error } = await sb.from("words").select("id, tagalog, english").order("tagalog");
+  if (error) { $("fMsg").innerHTML = `<span class="err">${esc(error.message)}</span>`; return; }
+  fWords = data;
+  const preset = fWords.find(w => w.id === formRootPreset);
+  if (preset) chooseRoot(preset);
+}
+
+function chooseRoot(w) {
+  fRootId = w.id;
+  $("fRootSearch").value = `${w.tagalog} — ${w.english}`;
+  $("fRootResults").innerHTML = "";
+}
+
+// Type to search; tap a result to choose it
+$("fRootSearch").oninput = () => {
+  fRootId = null;
+  const q = norm($("fRootSearch").value);
+  const box = $("fRootResults");
+  if (!q) { box.innerHTML = ""; return; }
+  const hits = fWords
+    .filter(w => norm(w.tagalog).includes(q) || norm(w.english).includes(q))
+    .sort((a, b) => norm(b.tagalog).startsWith(q) - norm(a.tagalog).startsWith(q))   // "starts with" first
+    .slice(0, 8);
+  box.innerHTML = hits.length ? "" : `<div class="muted" style="padding:8px 2px">Not in your word list yet. Add it under ➕ Add word first.</div>`;
+  hits.forEach(w => {
+    const b = document.createElement("button");
+    b.className = "secondary";
+    b.innerHTML = `<b>${esc(w.tagalog)}</b> — ${esc(w.english)}`;
+    b.onclick = () => chooseRoot(w);
+    box.appendChild(b);
+  });
+};
+
+$("fSaveBtn").onclick = async () => {
+  const root_id = fRootId, form = $("fForm").value.trim(), label = $("fLabel").value.trim();
+  const english = $("fEnglish").value.trim() || null;
+  if (!root_id || !form || !label) {
+    $("fMsg").innerHTML = `<span class="err">Search for and tap a root word, then fill in the form and which form it is.</span>`; return;
+  }
+  $("fSaveBtn").disabled = true;
+  $("fMsg").textContent = "Saving…";
+  const done = html => { $("fMsg").innerHTML = html; $("fSaveBtn").disabled = false; };
+
+  let audio_path = null;
+  if (formRec.blob) {
+    try { audio_path = await uploadAudio(formRec.blob); }
+    catch (e) { return done(`<span class="err">Audio upload failed: ${esc(e.message)}</span>`); }
+  }
+  const { error } = await sb.from("word_forms").insert({ root_id, form, label, english, audio_path });
+  if (error) return done(`<span class="err">${esc(error.message)}</span>`);
+
+  $("fForm").value = $("fLabel").value = $("fEnglish").value = "";   // root stays picked
+  formRec.clear();
+  formRootPreset = root_id;
+  done(`Saved “${esc(form)}” ✅ Add another form of the same word, or go back.`);
+};
+
+// ---- Practice + quiz ----
+let fMode = "practice", fItems = [], fIdx = 0, fResults = [];
+
+function startForms(mode) {
+  const items = formRoots.filter(r => formPicked.has(r.root.id))
+    .flatMap(r => r.forms.map(f => ({ ...f, root: r.root })));
+  if (!items.length) { $("formMsg").textContent = "Pick at least one root word with forms first."; return; }
+  fMode = mode; fItems = shuffle(items); fIdx = 0; fResults = [];
+  go("formplay", "forms");
+  $("pageTitle").textContent = mode === "quiz" ? "Forms quiz" : "Forms practice";
+  showFormCard();
+}
+
+function formPrompt(f) {
+  return `<div class="sub" style="margin-top:10px">${esc(f.label)}${f.english ? ` · “${esc(f.english)}”` : ""}</div>
+    <div class="word">${esc(f.root.tagalog)}</div>
+    <div class="note" style="margin-top:0">${esc(f.root.english)}</div>`;
+}
+
+function showFormCard() {
+  if (fIdx >= fItems.length) return fMode === "quiz" ? finishFormQuiz() : finishFormPractice();
+  const f = fItems[fIdx], box = $("formCard");
+  const counter = `<div class="counter">${fIdx + 1} / ${fItems.length}${fMode === "quiz" ? ` · Score ${fResults.filter(r => r.correct).length}` : ""}</div>`;
+
+  if (fMode === "practice") {
+    box.innerHTML = `${counter}${formPrompt(f)}
+      <div id="fAnswer" class="hidden">
+        <div class="meaning" style="font-size:1.8rem;font-weight:700">${esc(f.form)}</div>
+        ${f.audio_path ? `<button class="play" id="fPlay" style="margin-top:8px">🔊 Listen</button>` : ""}
+        <div class="row" style="margin-top:24px"><button class="bad" id="fAgain">Again</button><button class="good" id="fGot">Got it</button></div>
+      </div>
+      <div id="fRevealWrap" style="margin-top:24px"><button id="fReveal" class="full">Show answer</button></div>`;
+    $("fReveal").onclick = () => { $("fAnswer").classList.remove("hidden"); $("fRevealWrap").classList.add("hidden"); };
+    if (f.audio_path) $("fPlay").onclick = () => playAudio(f.audio_path);
+    $("fAgain").onclick = () => { fItems.push(f); fIdx++; showFormCard(); };   // see it again later
+    $("fGot").onclick = () => { fIdx++; showFormCard(); };
+    return;
+  }
+
+  box.innerHTML = `${counter}${formPrompt(f)}
+    <input id="fType" placeholder="Type the form" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:20px;text-align:center;font-size:1.2rem">
+    <div id="fFeedback"></div>
+    <div style="margin-top:16px"><button id="fCheck" class="full">Check</button></div>`;
+  const input = $("fType");
+  input.focus();
+  input.addEventListener("keydown", e => { if (e.key === "Enter") $("fCheck").click(); });
+  $("fCheck").onclick = () => {
+    if (input.disabled) { fIdx++; showFormCard(); return; }   // second press = Next
+    if (!input.value.trim()) { input.focus(); return; }
+    const correct = isCorrect(input.value, f.form);
+    fResults.push({ form_id: f.id, prompt: `${f.root.tagalog} · ${f.label}`, given: input.value, expected: f.form, correct });
+    input.disabled = true;
+    $("fFeedback").innerHTML = correct
+      ? `<div class="verdict ok">✅ Correct!</div>`
+      : `<div class="verdict no">❌ Not quite — it's <b>${esc(f.form)}</b></div>`;
+    if (f.audio_path) {
+      $("fFeedback").insertAdjacentHTML("beforeend", `<button class="play" id="fPlay2" style="margin-top:10px">🔊 Hear it</button>`);
+      $("fPlay2").onclick = () => playAudio(f.audio_path);
+    }
+    $("fCheck").textContent = fIdx + 1 < fItems.length ? "Next →" : "See score";
+    $("fCheck").focus();
+  };
+}
+
+function finishFormPractice() {
+  $("formCard").innerHTML = `<div style="font-size:3rem">🌱</div>
+    <div class="word" style="font-size:1.5rem">Tapos na! (Done!)</div>
+    <div class="row" style="margin-top:22px"><button class="secondary" id="fRestart">Go again</button><button id="fDone">Done</button></div>`;
+  $("fRestart").onclick = () => startForms("practice");
+  $("fDone").onclick = () => go("forms");
+}
+
+function finishFormQuiz() {
+  const score = fResults.filter(r => r.correct).length, total = fResults.length;
+  const pct = Math.round(100 * score / total);
+  const wrong = fResults.filter(r => !r.correct);
+  const cheer = pct === 100 ? "Perfect! Galing! 🎉" : pct >= 70 ? "Ang galing mo! 👏" : pct >= 40 ? "Not bad, keep going 💪" : "Talunan… for now 🦦";
+  $("formCard").innerHTML = `
+    <div class="sub">Final score</div>
+    <div class="score">${score} / ${total}</div>
+    <div style="font-size:1.1rem;margin-top:4px">${pct}% · ${cheer}</div>
+    ${wrong.length ? `<div style="text-align:left;margin-top:22px"><b>To review</b>
+      ${wrong.map(r => `<div class="w"><div class="t"><b>${esc(r.prompt)}</b>
+        <span>you typed “${esc(r.given)}” · answer: ${esc(r.expected)}</span></div></div>`).join("")}</div>` : ""}
+    <div class="row" style="margin-top:22px"><button class="secondary" id="fRetry">Try again</button><button id="fDone2">Done</button></div>
+    <div class="msg muted" id="fSaveMsg"></div>`;
+
+  let saving = Promise.resolve();
+  if (isLearner()) {
+    $("fSaveMsg").textContent = "Saving score…";
+    saving = sb.from("form_quiz_attempts").insert({ score, total, answers: fResults })
+      .then(({ error }) => {
+        $("fSaveMsg").innerHTML = error ? `<span class="err">Score not saved: ${esc(error.message)}</span>` : "Score saved ✓";
+      });
+  } else {
+    $("fSaveMsg").textContent = "Practice run — only the learner's scores are saved.";
+  }
+  $("fRetry").onclick = async () => { await saving; startForms("quiz"); };
+  $("fDone2").onclick = async () => { await saving; go("forms"); };
+}
+
+// ============================================================
+// 8c. SONGS 🎵
+// ============================================================
+// --- Matching song words to your word list ---
+const TOKEN_RE = /([A-Za-zÀ-ÖØ-öø-ÿ'’]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ'’]+)*)/;   // a word (with ñ, accents, hyphens, ')
+const TAG_RE = /(\[[^\]\n]*\])/;                                 // section labels like [Chorus]
+const stripTags = t => String(t).replace(/\[[^\]\n]*\]/g, " ");
+const ALIASES = { di: "hindi", wag: "huwag", yan: "iyan", yun: "iyon", to: "ito", nya: "niya", nyo: "ninyo", ika: "ikaw" };
+const baseKey = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/’/g, "'").replace(/^['-]+|['-]+$/g, "");
+
+// All the spellings a song word might be stored under in your list
+function candidates(tok) {
+  let w = baseKey(tok);
+  const out = new Set([w]);
+  if (/'y$/.test(w)) { w = w.slice(0, -2); out.add(w); }        // ako'y → ako
+  w = w.replace(/'/g, "");
+  out.add(w);
+  if (ALIASES[w]) out.add(ALIASES[w]);                           // 'di → hindi
+  if (w.length > 3 && w.endsWith("ng")) {                        // -ng linker
+    out.add(w.slice(0, -2));                                     // magandang → maganda
+    out.add(w.slice(0, -1));                                     // aking → akin
+  }
+  return [...out];
+}
+
+let known = new Map();   // spelling → { word, form? }
+async function loadKnown() {
+  const [w, f, m] = await Promise.all([
+    sb.from("words").select("id, tagalog, english, note, audio_path"),
+    sb.from("word_forms").select("form, label, english, audio_path, words(id, tagalog, english)"),
+    sb.from("song_word_marks").select("word, mark"),
+  ]);
+  if (w.error) throw w.error;
+  if (f.error) throw f.error;
+  if (m.error) throw m.error;
+  marks = new Map(m.data.map(x => [x.word, x.mark]));
+  known = new Map();
+  f.data.forEach(x => { if (x.words) known.set(baseKey(x.form).replace(/'/g, ""), { word: x.words, form: x }); });
+  w.data.forEach(x => String(x.tagalog).split("/").forEach(t => {
+    const k = baseKey(t.trim()).replace(/'/g, "");
+    if (k && !k.includes(" ")) known.set(k, { word: x });
+  }));
+}
+const lookup = tok => { for (const c of candidates(tok)) if (known.has(c)) return known.get(c); return null; };
+
+// Singing sounds (hoo-hoo, la-la-la, ooh, whoa…) are skipped automatically
+const VOCALS = new Set(["oh", "ooh", "ohh", "oooh", "ah", "ahh", "aah", "uh", "uhh", "hmm", "mm", "mmm", "hoo", "whoa", "woah",
+  "woo", "wooh", "yeah", "yeh", "hey", "la", "lalala", "nanana", "ooo", "oo", "ha", "haha", "hahaha", "eh", "ay", "ayy"]);
+function isVocal(key) {
+  const parts = key.split("-");
+  if (parts.length > 1 && parts.every(p => p === parts[0])) return true;   // hoo-hoo, la-la-la
+  return VOCALS.has(key) || /^(o+h*|a+h+|u+h+|h*m{2,}|wo+h*|whoa+|ye+a+h+|(ha){2,}|(la){2,}|(na){3,})$/.test(key);
+}
+
+let marks = new Map();   // word → "known" | "ignore" (your ✓ / 🙈 choices)
+const keyOf = tok => baseKey(tok).replace(/'/g, "");
+
+// What a song word is: in your list, marked known, ignored, or new
+function wordStatus(tok) {
+  const hit = lookup(tok);
+  if (hit) return { type: "known", hit };
+  const key = keyOf(tok);
+  if (marks.get(key) === "known") return { type: "sure", key };
+  if (marks.get(key) === "ignore") return { type: "ignore", key, mine: true };
+  if (isVocal(key)) return { type: "ignore", key, mine: false };
+  return { type: "new", key };
+}
+
+// % understood + most useful words to learn
+function songStats(lyrics) {
+  const counts = new Map();
+  let total = 0, knownN = 0;
+  stripTags(lyrics).split(TOKEN_RE).forEach((part, i) => {
+    if (i % 2 === 0) return;                       // odd pieces are words, even pieces are spaces/punctuation
+    const key = keyOf(part);
+    if (!key) return;
+    const st = wordStatus(part);
+    if (st.type === "ignore") return;              // singing sounds + 🙈 words don't count
+    const hit = st.type !== "new";                 // in your list, or ✓ I know this
+    total++; if (hit) knownN++;
+    const c = counts.get(key) || { text: key, n: 0, hit };
+    c.n++; counts.set(key, c);
+  });
+  const all = [...counts.values()];
+  return {
+    pct: total ? Math.round(100 * knownN / total) : 0,
+    unique: all.length,
+    uniqueKnown: all.filter(c => c.hit).length,
+    useful: all.filter(c => !c.hit).sort((a, b) => b.n - a.n).slice(0, 5),
+  };
+}
+
+// --- Songs list ---
+let curSong = null, editingSong = null;
+
+async function loadSongs() {
+  const list = $("songList");
+  list.innerHTML = `<div class="card">Loading…</div>`;
+  try { await loadKnown(); } catch (e) { list.innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  const { data, error } = await sb.from("songs").select("*").order("created_at", { ascending: false });
+  if (error) { list.innerHTML = `<div class="card err">${esc(error.message)}</div>`; return; }
+  if (!data.length) { list.innerHTML = `<div class="card muted">No songs yet. Tap “＋ Add a song” and paste some Tagalog lyrics 🎵</div>`; return; }
+  list.innerHTML = "";
+  data.forEach(sg => {
+    const st = songStats(sg.lyrics);
+    const el = document.createElement("div");
+    el.className = "qitem";
+    el.style.cursor = "pointer";
+    el.innerHTML = `<div class="qtop"><div class="t"><b>🎵 ${esc(sg.title)}</b>
+        <span>${sg.artist ? esc(sg.artist) + " · " : ""}you know ${st.pct}%</span></div>
+        <button class="good">Open</button></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${st.pct}%"></div></div>`;
+    el.onclick = () => { curSong = sg; go("song", "songs"); };
+    list.appendChild(el);
+  });
+}
+
+// --- Add / edit a song ---
+$("addSongBtn").onclick = () => { editingSong = null; go("songadd", "songs"); };
+
+function loadSongForm() {
+  const sg = editingSong || {};
+  $("sTitle").value = sg.title || "";
+  $("sArtist").value = sg.artist || "";
+  $("sLink").value = sg.link || "";
+  $("sNote").value = sg.note || "";
+  $("sLyrics").value = sg.lyrics || "";
+  $("sMsg").textContent = "";
+  $("sSaveBtn").textContent = editingSong ? "Save changes" : "Save song";
+  $("pageTitle").textContent = editingSong ? "Edit song" : "Add a song";
+}
+
+$("sSaveBtn").onclick = async () => {
+  const row = {
+    title: $("sTitle").value.trim(), artist: $("sArtist").value.trim() || null,
+    link: $("sLink").value.trim() || null, note: $("sNote").value.trim() || null,
+    lyrics: $("sLyrics").value.replace(/\s+$/, ""),
+  };
+  if (!row.title || !row.lyrics.trim()) { $("sMsg").innerHTML = `<span class="err">Add a title and paste the lyrics.</span>`; return; }
+  $("sSaveBtn").disabled = true;
+  const { data, error } = editingSong
+    ? await sb.from("songs").update(row).eq("id", editingSong.id).select().single()
+    : await sb.from("songs").insert(row).select().single();
+  $("sSaveBtn").disabled = false;
+  if (error) { $("sMsg").innerHTML = `<span class="err">${esc(error.message)}</span>`; return; }
+  curSong = data;
+  go("song", "songs");
+};
+
+$("songEditBtn").onclick = () => { editingSong = curSong; go("songadd", "song"); };
+$("songDelBtn").onclick = async () => {
+  if (!confirm(`Delete “${curSong.title}”? Your words stay.`)) return;
+  const { error } = await sb.from("songs").delete().eq("id", curSong.id);
+  if (error) return alert(error.message);
+  go("songs");
+};
+
+// --- Reading a song ---
+async function renderSong(reload = false) {
+  if (!curSong) return go("songs");
+  $("pageTitle").textContent = curSong.title;
+  if (reload) {
+    $("songLyrics").innerHTML = "Loading…";
+    try { await loadKnown(); } catch (e) { $("songLyrics").innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
+  }
+  const sg = curSong, st = songStats(sg.lyrics);
+
+  $("songHead").innerHTML = `
+    ${sg.artist ? `<div class="sub">${esc(sg.artist)}</div>` : ""}
+    ${sg.note ? `<div class="muted" style="font-style:italic;margin:6px 0 10px">${esc(sg.note)}</div>` : ""}
+    <b>You know ${st.pct}% of this song 💗</b>
+    <div class="bar-track"><div class="bar-fill" style="width:${st.pct}%"></div></div>
+    <div class="sub">${st.uniqueKnown} of ${st.unique} different words</div>
+    ${st.useful.length ? `<div style="margin-top:16px"><b>Most useful to learn next</b>
+      <div class="sub">they appear the most · tap one to add it</div>
+      <div>${st.useful.map((u, i) => `<button class="chip" data-i="${i}">${esc(u.text)} ×${u.n}</button>`).join("")}</div></div>` : ""}
+    <div class="row" style="margin-top:16px">
+      ${sg.link ? `<button class="secondary" id="songListen">▶️ Listen</button>` : ""}
+      <button class="secondary" id="songQuiz">🧠 Make a quiz</button>
+    </div>
+    <div id="songMsg" class="msg"></div>`;
+  $("songHead").querySelectorAll(".chip").forEach(c => c.onclick = () => openAddSheet(st.useful[c.dataset.i].text));
+  if (sg.link) $("songListen").onclick = () => window.open(sg.link, "_blank");
+  $("songQuiz").onclick = makeSongQuiz;
+
+  // Lyrics: every word becomes a tappable span; known ones are pink
+  const box = $("songLyrics");
+  box.innerHTML = "";
+  sg.lyrics.split(/\r?\n/).forEach(line => {
+    const ln = document.createElement("div");
+    if (!line.trim()) { ln.innerHTML = "&nbsp;"; box.appendChild(ln); return; }
+    line.split(TAG_RE).forEach((chunk, j) => {
+     if (j % 2) {                                   // [Chorus] etc.
+       const tag = document.createElement("span");
+       tag.className = "tag";
+       tag.textContent = chunk.slice(1, -1);
+       ln.appendChild(tag);
+       return;
+     }
+     chunk.split(TOKEN_RE).forEach((part, i) => {
+      if (i % 2 === 0) { ln.appendChild(document.createTextNode(part)); return; }
+      const st = wordStatus(part);
+      const span = document.createElement("span");
+      span.className = "tok" + ({ known: " known", sure: " sure", ignore: " ign", new: "" })[st.type] + (st.mine ? " mine" : "");
+      span.textContent = part;
+      if (st.type === "known") span.onclick = () => openKnownSheet(st.hit);
+      else if (st.type === "new") span.onclick = () => openAddSheet(part);
+      else if (st.type === "sure" || st.mine) span.onclick = () => openMarkSheet(part, st);
+      ln.appendChild(span);
+     });
+    });
+    box.appendChild(ln);
+  });
+}
+
+// --- Pop-up panel ---
+function openSheet(html) {
+  $("sheet").innerHTML = html;
+  $("sheet").classList.remove("hidden");
+  $("sheetBack").classList.remove("hidden");
+}
+function closeSheet() {
+  $("sheet").classList.add("hidden");
+  $("sheetBack").classList.add("hidden");
+  $("sheet").innerHTML = "";
+}
+$("sheetBack").onclick = closeSheet;
+
+// Tapped a pink word: show its meaning
+function openKnownSheet(hit) {
+  const w = hit.word, f = hit.form;
+  const audio = f ? f.audio_path : w.audio_path;
+  openSheet(`
+    <div class="sub">${f ? `${esc(f.label)} form of <b>${esc(w.tagalog)}</b>` : "In your word list 💗"}</div>
+    <div style="font-size:2rem;font-weight:700;margin:6px 0">${esc(f ? f.form : w.tagalog)}</div>
+    <div style="font-size:1.2rem">${esc((f && f.english) || w.english)}</div>
+    ${f ? `<div class="muted" style="margin-top:6px">${esc(w.tagalog)} = ${esc(w.english)}</div>`
+        : (w.note ? `<div class="muted" style="margin-top:6px;font-style:italic">${esc(w.note)}</div>` : "")}
+    <div class="row" style="margin-top:20px">
+      ${audio ? `<button class="secondary" id="shPlay">🔊 Listen</button>` : ""}
+      <button id="shClose">Close</button>
+    </div>`);
+  if (audio) $("shPlay").onclick = () => playAudio(audio);
+  $("shClose").onclick = closeSheet;
+}
+
+async function setMark(key, mark) {
+  const { error } = mark
+    ? await sb.from("song_word_marks").upsert({ word: key, mark })
+    : await sb.from("song_word_marks").delete().eq("word", key);
+  if (error) return alert(error.message);
+  closeSheet();
+  renderSong(true);
+}
+
+// Tapped a ✓ or 🙈 word: show what it is + undo
+function openMarkSheet(tok, st) {
+  openSheet(`
+    <div style="font-size:2rem;font-weight:700">${esc(st.key)}</div>
+    <div class="sub" style="margin:6px 0 18px">${st.type === "sure"
+      ? "You marked this as ✓ I know this. It counts as understood but isn't in your word list."
+      : "You chose 🙈 Ignore. It isn't suggested and doesn't count towards your %."}</div>
+    <div class="row">
+      <button class="secondary" id="mkUndo">Undo</button>
+      <button id="mkClose">Close</button>
+    </div>
+    ${st.type === "sure" ? `<button class="secondary full" id="mkAdd" style="margin-top:10px">＋ Add it to my words instead</button>` : ""}`);
+  $("mkUndo").onclick = () => setMark(st.key, null);
+  $("mkClose").onclick = closeSheet;
+  if (st.type === "sure") $("mkAdd").onclick = () => openAddSheet(tok);
+}
+
+// Tapped an unknown word: quick-add it to your list
+function openAddSheet(tok) {
+  const clean = baseKey(tok).replace(/'/g, "");
+  loadCategories();
+  openSheet(`
+    <div class="row" style="margin-bottom:16px">
+      <button class="secondary" id="qaKnow">✓ I know this</button>
+      <button class="secondary" id="qaIgnore">🙈 Ignore</button>
+    </div>
+    <b style="font-size:1.1rem">…or add it to your words</b>
+    <label>Tagalog</label>
+    <input id="qaTl" value="${esc(clean)}" autocapitalize="off" autocorrect="off" spellcheck="false">
+    ${clean.length > 3 && clean.endsWith("ng") ? `<div class="sub" style="margin-top:4px">Tip: songs often add -ng to words (magandang = maganda + ng). You might want to save the word without it.</div>` : ""}
+    <label>English meaning</label>
+    <input id="qaEn" placeholder="What does it mean?">
+    <label>Category</label>
+    <input id="qaCat" list="catOptions" value="${esc("🎵 " + curSong.title)}">
+    <label>Pronunciation (optional)</label>
+    <div class="row">
+      <button class="secondary" id="qaRec">🎙️ Record</button>
+      <button class="secondary hidden" id="qaClear">Remove</button>
+    </div>
+    <audio id="qaPreview" controls class="hidden" style="width:100%;margin-top:10px"></audio>
+    <div class="row" style="margin-top:18px"><button class="secondary" id="qaCancel">Cancel</button><button id="qaSave">Add word</button></div>
+    <div id="qaMsg" class="msg"></div>`);
+  const rec = makeRecorder($("qaRec"), $("qaClear"), $("qaPreview"), $("qaMsg"));
+  let qaAnyway = false;
+  $("qaTl").addEventListener("input", () => { qaAnyway = false; });
+  $("qaCancel").onclick = closeSheet;
+  $("qaKnow").onclick = () => setMark(keyOf(tok), "known");
+  $("qaIgnore").onclick = () => setMark(keyOf(tok), "ignore");
+  $("qaSave").onclick = async () => {
+    const tagalog = $("qaTl").value.trim(), english = $("qaEn").value.trim(), category = $("qaCat").value.trim() || null;
+    if (!tagalog || !english) { $("qaMsg").innerHTML = `<span class="err">Fill in the word and its meaning.</span>`; return; }
+    if (!qaAnyway) {
+      const dups = await findExisting(tagalog);
+      if (dups.length) {
+        $("qaMsg").innerHTML = dupWarning(dups, "qa");
+        $("qaAnyway").onclick = () => { qaAnyway = true; $("qaSave").click(); };
+        $("qaDupCancel").onclick = () => { $("qaMsg").textContent = ""; };
+        return;
+      }
+    }
+    $("qaSave").disabled = true;
+    $("qaMsg").textContent = "Saving…";
+    const fail = m => { $("qaSave").disabled = false; $("qaMsg").innerHTML = `<span class="err">${esc(m)}</span>`; };
+    let audio_path = null;
+    if (rec.blob) { try { audio_path = await uploadAudio(rec.blob); } catch (e) { return fail("Audio upload failed: " + e.message); } }
+    const { error } = await sb.from("words").insert({ tagalog, english, category, audio_path });
+    if (error) return fail(error.message);
+    closeSheet();
+    renderSong(true);   // the word turns pink
+  };
+}
+
+// One tap: a quiz (and flashcard set) of the song's words you know
+async function makeSongQuiz() {
+  const ids = new Set();
+  stripTags(curSong.lyrics).split(TOKEN_RE).forEach((part, i) => { if (i % 2) { const h = lookup(part); if (h) ids.add(h.word.id); } });
+  if (!ids.size) { $("songMsg").textContent = "You don't know any words in this song yet. Tap some to add them first!"; return; }
+  const title = "🎵 " + curSong.title;
+  const { data: quiz, error } = await sb.from("quizzes").insert({ title, direction: "tl_en" }).select().single();
+  if (error) { $("songMsg").innerHTML = `<span class="err">${esc(error.message)}</span>`; return; }
+  const { error: e2 } = await sb.from("quiz_words").insert([...ids].map(word_id => ({ quiz_id: quiz.id, word_id })));
+  if (e2) { $("songMsg").innerHTML = `<span class="err">${esc(e2.message)}</span>`; return; }
+  $("songMsg").innerHTML = `Made “${esc(title)}” with ${ids.size} words ✅ Find it in Flashcards and Quiz.`;
+}
 
 // ============================================================
 // 9. WORD LIST
@@ -777,8 +1652,11 @@ function renderWords() {
     groups.get(key).push(w);
   });
   let keys = [...groups.keys()];   // months are already newest-first
-  if (groupBy === "category")
-    keys.sort((a, b) => (a === "Uncategorised") - (b === "Uncategorised") || a.localeCompare(b));
+  if (groupBy === "category") {
+    const newest = key => Math.max(...groups.get(key).map(w => new Date(w.created_at)));
+    keys.sort((a, b) => (a === "Uncategorised") - (b === "Uncategorised")
+      || (catSort === "az" ? a.localeCompare(b) : newest(b) - newest(a)));
+  }
 
   list.innerHTML = "";
   keys.forEach((key, i) => {
@@ -786,11 +1664,28 @@ function renderWords() {
     det.className = "group";
     det.open = i === 0 || !!q;   // first group open; all open while searching
     det.innerHTML = `<summary>${esc(key)}<span class="n">${groups.get(key).length}</span></summary>`;
+    if (groupBy === "category" && key !== "Uncategorised") {   // ✏️ rename the whole category
+      const btn = document.createElement("button");
+      btn.className = "secondary cat-edit";
+      btn.textContent = "✏️";
+      btn.setAttribute("aria-label", "Rename category");
+      btn.onclick = e => { e.preventDefault(); e.stopPropagation(); renameCategory(key); };
+      det.querySelector("summary").insertBefore(btn, det.querySelector(".n"));
+    }
     groups.get(key).forEach(w => det.appendChild(wordRow(w)));
     list.appendChild(det);
   });
 }
-
+async function renameCategory(oldName) {
+  const name = (prompt(`Rename the category “${oldName}” to:`, oldName) || "").trim();
+  if (!name || name === oldName) return;
+  if (allWords.some(w => w.category === name) &&
+      !confirm(`“${name}” already exists. Merge “${oldName}” into it?`)) return;
+  // One update moves every word in the old category
+  const { error } = await sb.from("words").update({ category: name }).eq("category", oldName);
+  if (error) return alert(error.message);
+  loadWords();
+}
 function wordRow(w) {
   const row = document.createElement("div");
   row.className = "w";
@@ -835,11 +1730,19 @@ function editRow(row, w) {
 }
 
 $("wordSearch").oninput = renderWords;
+let catSort = "az";
 document.querySelectorAll("#groupToggle button").forEach(b => b.onclick = () => {
   groupBy = b.dataset.group;
   document.querySelectorAll("#groupToggle button").forEach(x => x.classList.toggle("on", x === b));
+  $("catSort").classList.toggle("hidden", groupBy !== "category");
   renderWords();
 });
+document.querySelectorAll("#catSort button").forEach(b => b.onclick = () => {
+  catSort = b.dataset.sort;
+  document.querySelectorAll("#catSort button").forEach(x => x.classList.toggle("on", x === b));
+  renderWords();
+});
+
 
 // ============================================================
 // 10. PROGRESS
@@ -847,14 +1750,16 @@ document.querySelectorAll("#groupToggle button").forEach(b => b.onclick = () => 
 async function loadProgress() {
   $("stats").innerHTML = "Loading…";
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
-  const [rev, words, att] = await Promise.all([
+  const [rev, words, att, fatt] = await Promise.all([
     sb.from("reviews").select("reviewed_at, correct").eq("user_id", LEARNER_ID)
       .gte("reviewed_at", since).order("reviewed_at", { ascending: false }).limit(5000),
     sb.from("words").select("box"),
     sb.from("quiz_attempts").select("score, total, taken_at, quizzes(title)").eq("user_id", LEARNER_ID)
       .order("taken_at", { ascending: false }).limit(5),
+    sb.from("form_quiz_attempts").select("score, total, taken_at").eq("user_id", LEARNER_ID)
+      .order("taken_at", { ascending: false }).limit(5),
   ]);
-  const err = rev.error || words.error || att.error;
+  const err = rev.error || words.error || att.error || fatt.error;
   if (err) { $("stats").innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
 
   const dayKey = d => new Date(d).toLocaleDateString("en-CA");
@@ -865,7 +1770,7 @@ async function loadProgress() {
     perDay[k].n++; if (r.correct) perDay[k].ok++;
   });
   // Quizzes count towards the streak too
-  att.data.forEach(a => { const k = dayKey(a.taken_at); perDay[k] = perDay[k] || { n: 0, ok: 0 }; });
+  [...att.data, ...fatt.data].forEach(a => { const k = dayKey(a.taken_at); perDay[k] = perDay[k] || { n: 0, ok: 0 }; });
 
   const today = dayKey(Date.now());
   const t = perDay[today] || { n: 0, ok: 0 };
@@ -891,8 +1796,13 @@ async function loadProgress() {
             <span>${x.toLocaleDateString("en", { weekday: "short" })}</span></div>`;
   }).join("");
 
-  $("recentQuizzes").innerHTML = att.data.length
-    ? att.data.map(a => `<div class="w"><div class="t"><b>${esc(a.quizzes?.title ?? "Deleted quiz")}</b>
+  // Word quizzes + word-form quizzes, newest first
+  const recent = [
+    ...att.data.map(a => ({ ...a, title: a.quizzes?.title ?? "Deleted quiz" })),
+    ...fatt.data.map(a => ({ ...a, title: "🌱 Word forms quiz" })),
+  ].sort((a, b) => new Date(b.taken_at) - new Date(a.taken_at)).slice(0, 5);
+  $("recentQuizzes").innerHTML = recent.length
+    ? recent.map(a => `<div class="w"><div class="t"><b>${esc(a.title)}</b>
         <span>${new Date(a.taken_at).toLocaleDateString("en", { day: "numeric", month: "short" })}</span></div>
         <b>${a.score}/${a.total}</b></div>`).join("")
     : `<div class="muted">No quizzes taken yet.</div>`;
