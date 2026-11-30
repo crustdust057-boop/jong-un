@@ -276,7 +276,9 @@ function onLogin(u) {
   user = u;
   $("login").classList.add("hidden");
   $("app").classList.remove("hidden");
-  $("whoami").textContent = "Logged in as " + u.email;
+  $("whoami").textContent = u.id === LEARNER_ID
+    ? "Logged in as jamie"
+    : "Logged in as amry shaine <3";
   go("home");
 }
 $("loginBtn").onclick = async () => {
