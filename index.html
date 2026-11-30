@@ -66,14 +66,14 @@
   #backBtn { padding: 10px 14px; }
 
   /* Home menu — big tiles */
-  .menu { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto auto auto auto; gap: 12px; }
+  .menu { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto auto; align-content: center; gap: 12px; padding: 0 10px 12vh; }
   .tile { background: var(--lav); color: var(--ink); border-radius: 22px;
           min-height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center;
           gap: 8px; font-size: 1.1rem; font-weight: 600; box-shadow: 0 4px 0 var(--navy-dark); }
   .tile .ico { font-size: 2.4rem; }
   .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-dark); }
   .tile.wide { grid-column: span 2; min-height: 84px; flex-direction: row; gap: 12px; }
-  .home-stat { grid-column: span 2; align-self: center; text-align: center; color: var(--on-navy-soft); font-size: 1.05rem; }
+  .home-stat { grid-column: span 2; margin-bottom: 14px; text-align: center; color: var(--on-navy-soft); font-size: 1.05rem; }
   .home-stat b { display: block; font-size: 3rem; color: var(--on-navy); line-height: 1.1; }
 
   /* Flashcard */
@@ -1676,16 +1676,7 @@ function renderWords() {
     list.appendChild(det);
   });
 }
-async function renameCategory(oldName) {
-  const name = (prompt(`Rename the category “${oldName}” to:`, oldName) || "").trim();
-  if (!name || name === oldName) return;
-  if (allWords.some(w => w.category === name) &&
-      !confirm(`“${name}” already exists. Merge “${oldName}” into it?`)) return;
-  // One update moves every word in the old category
-  const { error } = await sb.from("words").update({ category: name }).eq("category", oldName);
-  if (error) return alert(error.message);
-  loadWords();
-}
+
 function wordRow(w) {
   const row = document.createElement("div");
   row.className = "w";
