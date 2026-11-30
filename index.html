@@ -100,6 +100,18 @@
   #buildMsg { color: var(--on-navy); }
   .score { font-size: 3rem; font-weight: 800; }
 
+  /* Word list groups */
+  .seg { display: flex; background: var(--navy-dark); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 14px; }
+  .seg button { flex: 1; background: transparent; color: var(--on-navy-soft); padding: 10px; }
+  .seg button.on { background: var(--lav-strong); color: var(--ink); }
+  details.group { background: var(--card); border-radius: var(--radius); margin-bottom: 12px; padding: 0 16px; }
+  details.group summary { cursor: pointer; padding: 14px 0; font-weight: 700; display: flex; align-items: center; list-style: none; }
+  details.group summary::-webkit-details-marker { display: none; }
+  details.group summary .n { color: var(--muted); font-weight: 400; margin-left: auto; margin-right: 10px; }
+  details.group summary::after { content: "▾"; color: var(--muted); }
+  details.group[open] summary::after { content: "▴"; }
+  .edit-form { padding: 6px 0 2px; border-bottom: 1px solid var(--line); }
+
   /* Progress */
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
@@ -217,7 +229,12 @@
 
     <!-- All words -->
     <div id="view-words" class="hidden">
-      <div class="card" id="wordList"></div>
+      <input id="wordSearch" type="search" placeholder="🔍 Search Tagalog or English" style="margin-bottom:12px">
+      <div class="seg" id="groupToggle">
+        <button data-group="month" class="on">By month</button>
+        <button data-group="category">By category</button>
+      </div>
+      <div id="wordList"></div>
     </div>
 
     <!-- Progress -->
@@ -664,30 +681,98 @@ $("saveBtn").onclick = async () => {
 // ============================================================
 // 9. WORD LIST
 // ============================================================
+let allWords = [], groupBy = "month";
+
 async function loadWords() {
   const list = $("wordList");
-  list.innerHTML = "Loading…";
+  list.innerHTML = `<div class="card">Loading…</div>`;
+  loadCategories();
   const { data, error } = await sb.from("words").select("*").order("created_at", { ascending: false });
-  if (error) { list.innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
-  if (!data.length) { list.innerHTML = `<div class="muted">No words yet — add the first one!</div>`; return; }
+  if (error) { list.innerHTML = `<div class="card err">${esc(error.message)}</div>`; return; }
+  allWords = data;
+  renderWords();
+}
+
+const monthOf = w => new Date(w.created_at).toLocaleDateString("en", { month: "long", year: "numeric" });
+
+function renderWords() {
+  const list = $("wordList");
+  const q = norm($("wordSearch").value);
+  const words = q ? allWords.filter(w => norm(w.tagalog).includes(q) || norm(w.english).includes(q)) : allWords;
+  if (!allWords.length) { list.innerHTML = `<div class="card muted">No words yet — add the first one!</div>`; return; }
+  if (!words.length) { list.innerHTML = `<div class="card muted">No words match “${esc($("wordSearch").value)}”.</div>`; return; }
+
+  // Put each word into a group: its month, or its category
+  const groups = new Map();
+  words.forEach(w => {
+    const key = groupBy === "month" ? monthOf(w) : (w.category || "Uncategorised");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(w);
+  });
+  let keys = [...groups.keys()];   // months are already newest-first
+  if (groupBy === "category")
+    keys.sort((a, b) => (a === "Uncategorised") - (b === "Uncategorised") || a.localeCompare(b));
+
   list.innerHTML = "";
-  data.forEach(w => {
-    const row = document.createElement("div");
-    row.className = "w";
-    row.innerHTML = `
-      <div class="t"><b>${esc(w.tagalog)}</b><span>${esc(w.english)}${w.category ? " · " + esc(w.category) : ""}</span></div>
-      ${w.audio_path ? `<button class="secondary play-b">🔊</button>` : ""}
-      <button class="secondary del-b">🗑️</button>`;
-    if (w.audio_path) row.querySelector(".play-b").onclick = () => playAudio(w.audio_path);
-    row.querySelector(".del-b").onclick = async () => {
-      if (!confirm(`Delete “${w.tagalog}”?`)) return;
-      if (w.audio_path) await sb.storage.from("audio").remove([w.audio_path]);
-      await sb.from("words").delete().eq("id", w.id);
-      loadWords();
-    };
-    list.appendChild(row);
+  keys.forEach((key, i) => {
+    const det = document.createElement("details");
+    det.className = "group";
+    det.open = i === 0 || !!q;   // first group open; all open while searching
+    det.innerHTML = `<summary>${esc(key)}<span class="n">${groups.get(key).length}</span></summary>`;
+    groups.get(key).forEach(w => det.appendChild(wordRow(w)));
+    list.appendChild(det);
   });
 }
+
+function wordRow(w) {
+  const row = document.createElement("div");
+  row.className = "w";
+  const extra = groupBy === "month" ? (w.category || "") : monthOf(w);
+  row.innerHTML = `
+    <div class="t"><b>${esc(w.tagalog)}</b><span>${esc(w.english)}${extra ? " · " + esc(extra) : ""}</span></div>
+    ${w.audio_path ? `<button class="secondary play-b">🔊</button>` : ""}
+    <button class="secondary edit-b">✏️</button>
+    <button class="secondary del-b">🗑️</button>`;
+  if (w.audio_path) row.querySelector(".play-b").onclick = () => playAudio(w.audio_path);
+  row.querySelector(".edit-b").onclick = () => editRow(row, w);
+  row.querySelector(".del-b").onclick = async () => {
+    if (!confirm(`Delete “${w.tagalog}”?`)) return;
+    if (w.audio_path) await sb.storage.from("audio").remove([w.audio_path]);
+    await sb.from("words").delete().eq("id", w.id);
+    loadWords();
+  };
+  return row;
+}
+
+function editRow(row, w) {
+  row.className = "edit-form";
+  row.innerHTML = `
+    <label>Tagalog</label><input class="e-tl" value="${esc(w.tagalog)}">
+    <label>English</label><input class="e-en" value="${esc(w.english)}">
+    <label>Category</label><input class="e-cat" list="catOptions" value="${esc(w.category || "")}">
+    <label>Note</label><input class="e-note" value="${esc(w.note || "")}">
+    <div class="row" style="margin:12px 0"><button class="secondary e-cancel">Cancel</button><button class="e-save">Save</button></div>`;
+  row.querySelector(".e-cancel").onclick = renderWords;
+  row.querySelector(".e-save").onclick = async () => {
+    const upd = {
+      tagalog: row.querySelector(".e-tl").value.trim(),
+      english: row.querySelector(".e-en").value.trim(),
+      category: row.querySelector(".e-cat").value.trim() || null,
+      note: row.querySelector(".e-note").value.trim() || null,
+    };
+    if (!upd.tagalog || !upd.english) return alert("The word and its meaning can't be empty.");
+    const { error } = await sb.from("words").update(upd).eq("id", w.id);
+    if (error) return alert(error.message);
+    loadWords();
+  };
+}
+
+$("wordSearch").oninput = renderWords;
+document.querySelectorAll("#groupToggle button").forEach(b => b.onclick = () => {
+  groupBy = b.dataset.group;
+  document.querySelectorAll("#groupToggle button").forEach(x => x.classList.toggle("on", x === b));
+  renderWords();
+});
 
 // ============================================================
 // 10. PROGRESS
