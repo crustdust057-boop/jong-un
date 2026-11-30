@@ -110,6 +110,8 @@
   details.group summary .n { color: var(--muted); font-weight: 400; margin-left: auto; margin-right: 10px; }
   details.group summary::after { content: "▾"; color: var(--muted); }
   details.group[open] summary::after { content: "▴"; }
+  details.group summary input { width: 22px; height: 22px; flex: 0 0 auto; margin: 0; }
+  input[type=checkbox] { accent-color: var(--ink); }
   .edit-form { padding: 6px 0 2px; border-bottom: 1px solid var(--line); }
 
   /* Progress */
@@ -185,13 +187,16 @@
           <option value="en_tl">See English → type Tagalog</option>
         </select>
       </div>
-      <div class="card">
-        <div class="row" style="align-items:center">
-          <b>Pick words <span class="muted" id="pickCount"></span></b>
-          <div style="flex:0"><button class="secondary" id="selectAllBtn" style="white-space:nowrap">Select all</button></div>
-        </div>
-        <div id="pickList" style="margin-top:8px"></div>
+      <div class="row" style="align-items:center;margin-bottom:12px">
+        <b style="color:var(--on-navy)">Pick words <span id="pickCount" style="font-weight:400;color:var(--on-navy-soft)"></span></b>
+        <div style="flex:0"><button class="secondary" id="selectAllBtn" style="white-space:nowrap">Select all</button></div>
       </div>
+      <input id="pickSearch" type="search" placeholder="🔍 Search Tagalog or English" style="margin-bottom:12px">
+      <div class="seg" id="pickToggle">
+        <button data-group="month" class="on">By month</button>
+        <button data-group="category">By category</button>
+      </div>
+      <div id="pickList"></div>
       <button class="full" id="saveQuizBtn">Save quiz</button>
       <div id="buildMsg" class="msg"></div>
     </div>
@@ -475,38 +480,100 @@ $("newQuizBtn").onclick = () => go("quizbuild", "quizzes");
 // ============================================================
 // 6. QUIZZES — builder
 // ============================================================
-let pickWords = [];
+let pickWords = [], picked = new Set(), pickGroupBy = "month";
+
 async function loadBuilder() {
-  $("quizTitle").value = ""; $("buildMsg").textContent = "";
-  const list = $("pickList");
-  list.innerHTML = "Loading…";
-  const { data, error } = await sb.from("words").select("id, tagalog, english").order("created_at", { ascending: false });
-  if (error) { list.innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+  $("quizTitle").value = ""; $("buildMsg").textContent = ""; $("pickSearch").value = "";
+  picked = new Set();
+  $("pickList").innerHTML = `<div class="card">Loading…</div>`;
+  const { data, error } = await sb.from("words").select("id, tagalog, english, category, created_at").order("created_at", { ascending: false });
+  if (error) { $("pickList").innerHTML = `<div class="card err">${esc(error.message)}</div>`; return; }
   pickWords = data;
-  if (!data.length) { list.innerHTML = `<div class="muted">Add some words first!</div>`; updatePickCount(); return; }
-  list.innerHTML = data.map(w => `
-    <label class="w" style="margin:0;color:var(--ink);font-size:1rem;cursor:pointer">
-      <input type="checkbox" value="${w.id}">
-      <div class="t"><b>${esc(w.tagalog)}</b><span>${esc(w.english)}</span></div>
-    </label>`).join("");
-  list.querySelectorAll("input").forEach(c => c.onchange = updatePickCount);
+  renderPicker();
+}
+
+function visiblePickWords() {
+  const q = norm($("pickSearch").value);
+  return q ? pickWords.filter(w => norm(w.tagalog).includes(q) || norm(w.english).includes(q)) : pickWords;
+}
+
+function renderPicker() {
+  const list = $("pickList");
+  const words = visiblePickWords();
+  if (!pickWords.length) { list.innerHTML = `<div class="card muted">Add some words first!</div>`; updatePickCount(); return; }
+  if (!words.length) { list.innerHTML = `<div class="card muted">No words match.</div>`; updatePickCount(); return; }
+
+  const groups = new Map();
+  words.forEach(w => {
+    const key = pickGroupBy === "month" ? monthOf(w) : (w.category || "Uncategorised");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(w);
+  });
+  let keys = [...groups.keys()];
+  if (pickGroupBy === "category")
+    keys.sort((a, b) => (a === "Uncategorised") - (b === "Uncategorised") || a.localeCompare(b));
+  const searching = !!$("pickSearch").value.trim();
+
+  list.innerHTML = "";
+  keys.forEach((key, i) => {
+    const ws = groups.get(key);
+    const det = document.createElement("details");
+    det.className = "group";
+    det.open = i === 0 || searching;
+    det.innerHTML = `<summary><input type="checkbox" class="gchk"><span style="margin-left:10px">${esc(key)}</span><span class="n"></span></summary>`;
+    const gchk = det.querySelector(".gchk");
+
+    // Group tick box: ticked if all picked, "–" if some are
+    const refreshGroup = () => {
+      const n = ws.filter(w => picked.has(w.id)).length;
+      gchk.checked = n === ws.length;
+      gchk.indeterminate = n > 0 && n < ws.length;
+      det.querySelector(".n").textContent = `${n}/${ws.length}`;
+    };
+    gchk.onchange = () => {
+      ws.forEach(w => gchk.checked ? picked.add(w.id) : picked.delete(w.id));
+      det.querySelectorAll(".wchk").forEach(c => c.checked = gchk.checked);
+      refreshGroup(); updatePickCount();
+    };
+
+    ws.forEach(w => {
+      const row = document.createElement("label");
+      row.className = "w";
+      row.style.cssText = "margin:0;color:var(--ink);font-size:1rem;cursor:pointer";
+      row.innerHTML = `<input type="checkbox" class="wchk" ${picked.has(w.id) ? "checked" : ""}>
+        <div class="t"><b>${esc(w.tagalog)}</b><span>${esc(w.english)}</span></div>`;
+      row.querySelector(".wchk").onchange = e => {
+        e.target.checked ? picked.add(w.id) : picked.delete(w.id);
+        refreshGroup(); updatePickCount();
+      };
+      det.appendChild(row);
+    });
+    refreshGroup();
+    list.appendChild(det);
+  });
   updatePickCount();
 }
-function checkedIds() { return [...$("pickList").querySelectorAll("input:checked")].map(c => Number(c.value)); }
+
 function updatePickCount() {
-  const n = checkedIds().length;
-  $("pickCount").textContent = `(${n} selected)`;
-  const boxes = $("pickList").querySelectorAll("input");
-  $("selectAllBtn").textContent = boxes.length && n === boxes.length ? "Clear all" : "Select all";
+  $("pickCount").textContent = `(${picked.size} selected)`;
+  const vis = visiblePickWords();
+  $("selectAllBtn").textContent = vis.length && vis.every(w => picked.has(w.id)) ? "Clear all" : "Select all";
 }
 $("selectAllBtn").onclick = () => {
-  const boxes = [...$("pickList").querySelectorAll("input")];
-  const all = boxes.length && boxes.every(b => b.checked);
-  boxes.forEach(b => b.checked = !all);
-  updatePickCount();
+  const vis = visiblePickWords();
+  const all = vis.length && vis.every(w => picked.has(w.id));
+  vis.forEach(w => all ? picked.delete(w.id) : picked.add(w.id));
+  renderPicker();
 };
+$("pickSearch").oninput = renderPicker;
+document.querySelectorAll("#pickToggle button").forEach(b => b.onclick = () => {
+  pickGroupBy = b.dataset.group;
+  document.querySelectorAll("#pickToggle button").forEach(x => x.classList.toggle("on", x === b));
+  renderPicker();
+});
+
 $("saveQuizBtn").onclick = async () => {
-  const ids = checkedIds();
+  const ids = [...picked];
   const title = $("quizTitle").value.trim() || "Quiz " + new Date().toLocaleDateString("en-SG", { day: "numeric", month: "short" });
   if (!ids.length) { $("buildMsg").innerHTML = `<span class="err">Pick at least one word.</span>`; return; }
 
