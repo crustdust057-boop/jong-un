@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2a4382">
+<title>Talunan 🧸</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: #2a4382;          /* navy page background */
+    --navy-dark: #1f3366;   /* tile shadows */
+    --card: #ffffff;        /* cards on top of the navy */
+    --ink: #2a4382;         /* text inside cards */
+    --muted: #6d6a8f;       /* soft purple-grey text */
+    --lav: #e6dcfa;         /* lavender tiles */
+    --lav-strong: #c9b8f0;  /* lavender buttons */
+    --on-navy: #ffffff;     /* text directly on the navy */
+    --on-navy-soft: #d9cdf6;
+    --accent: #d2577a;      /* "wrong" / errors (soft rose) */
+    --accent2: #2a4382;     /* "got it" */
+    --line: #e7e0f7; --soft: #efe9fc; --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--ink); }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; min-height: 100%;
+         display: flex; flex-direction: column; }
+  h1 { font-size: 1.5rem; margin: 4px 0 2px; }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; }
+  .sub { color: var(--muted); font-size: .9rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 20px; margin-bottom: 14px; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 12px 0 4px; }
+  input, textarea, select { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid var(--line);
+                    border-radius: 10px; background: #fff; font-family: inherit; color: var(--ink); }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 12px 16px; cursor: pointer;
+           background: var(--lav-strong); color: var(--ink); font-weight: 600; }
+  button.secondary { background: var(--soft); color: var(--ink); }
+  button.good { background: var(--accent2); color: #fff; }
+  button.bad { background: var(--accent); color: #fff; }
+  button.full { width: 100%; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus { outline: none; }
+  button:focus-visible { outline: 3px solid var(--lav-strong); outline-offset: 2px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .hidden { display: none !important; }
+  .msg { font-size: .9rem; margin-top: 10px; min-height: 1.2em; }
+  .err { color: var(--accent); }
+  .muted { color: var(--muted); }
+
+  /* Header */
+  header h1, #login > h1 { color: var(--on-navy); }
+  header .sub, #login > .sub { color: var(--on-navy-soft); }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  header .titles { flex: 1; }
+  #backBtn { padding: 10px 14px; }
+
+  /* Home menu — big tiles */
+  .menu { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: center; }
+  .tile { background: var(--lav); color: var(--ink); border-radius: 22px;
+          min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          gap: 8px; font-size: 1.1rem; font-weight: 600; box-shadow: 0 4px 0 var(--navy-dark); }
+  .tile .ico { font-size: 2.6rem; }
+  .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-dark); }
+  .tile.wide { grid-column: span 2; min-height: 110px; background: #fff; }
+
+  /* Flashcard */
+  .flash { text-align: center; padding: 36px 20px; }
+  .flash .word { font-size: 2.2rem; font-weight: 700; margin: 8px 0; }
+  .flash .meaning { font-size: 1.3rem; margin-top: 18px; }
+  .flash .note { color: var(--muted); margin-top: 8px; font-style: italic; }
+  .play { background: var(--soft); color: var(--ink); border-radius: 999px; padding: 8px 14px; }
+  .counter { color: var(--muted); font-size: .85rem; }
+
+  /* Lists */
+  .w { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .w:last-child { border-bottom: 0; }
+  .w .t { flex: 1; min-width: 0; }
+  .w .t b { display: block; }
+  .w .t span { color: var(--muted); font-size: .9rem; }
+  .w button { padding: 8px 10px; flex: 0 0 auto; }
+  .w input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 auto; }
+
+  /* Quiz */
+  .verdict { margin-top: 14px; padding: 12px; border-radius: 12px; font-weight: 600; }
+  .verdict.ok { background: #e2f3ea; color: #2e7d5b; }
+  .verdict.no { background: #fbe7ee; color: #b23c60; }
+  #buildMsg { color: var(--on-navy); }
+  .score { font-size: 3rem; font-weight: 800; }
+
+  /* Progress */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .stat .n { font-size: 1.8rem; font-weight: 700; }
+  .stat .l { color: var(--muted); font-size: .85rem; }
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; margin-top: 10px; }
+  .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar div { width: 100%; background: var(--accent2); border-radius: 6px 6px 0 0; min-height: 2px; }
+  .bar span { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+  .rec-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+             background: var(--accent); margin-right: 6px; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+</style>
+</head>
+<body>
+<main>
+  <!-- ========== LOGIN ========== -->
+  <section id="login" class="hidden">
+    <h1>Talunan 🧸</h1>
+    <div style="margin-bottom:18px"></div>    
+    <div class="card">
+      <label>Email</label>
+      <input id="email" type="email" autocomplete="email">
+      <label>Password</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <div style="margin-top:16px"><button id="loginBtn" class="full">Log in</button></div>
+      <div id="loginMsg" class="msg err"></div>
+    </div>
+  </section>
+
+  <!-- ========== APP ========== -->
+  <section id="app" class="hidden" style="flex:1;display:flex;flex-direction:column">
+    <header>
+      <button class="secondary hidden" id="backBtn">← Home</button>
+      <div class="titles">
+        <h1 id="pageTitle">Talunan 🧸</h1>
+        <div class="sub" id="whoami"></div>
+      </div>
+      <button class="secondary" id="logoutBtn">Log out</button>
+    </header>
+
+    <!-- Home -->
+    <div id="view-home" class="menu">
+      <button class="tile" data-go="flash"><span class="ico">📚</span>Flashcards</button>
+      <button class="tile" data-go="quizzes"><span class="ico">✏️</span>Quiz</button>
+      <button class="tile" data-go="add"><span class="ico">➕</span>Add word</button>
+      <button class="tile" data-go="words"><span class="ico">📖</span>Words</button>
+      <button class="tile wide" data-go="progress"><span class="ico">📈</span>Progress</button>
+    </div>
+
+    <!-- Flashcards -->
+    <div id="view-flash" class="hidden">
+      <div id="practiceCard" class="card flash"></div>
+    </div>
+
+    <!-- Quiz list -->
+    <div id="view-quizzes" class="hidden">
+      <button class="full" id="newQuizBtn" style="margin-bottom:14px">＋ Create a quiz</button>
+      <div class="card" id="quizList"></div>
+    </div>
+
+    <!-- Quiz builder -->
+    <div id="view-quizbuild" class="hidden">
+      <div class="card">
+        <label>Quiz name</label>
+        <input id="quizTitle" placeholder="e.g. Food words">
+        <label>Question type</label>
+        <select id="quizDir">
+          <option value="tl_en">See Tagalog → type English</option>
+          <option value="en_tl">See English → type Tagalog</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="row" style="align-items:center">
+          <b>Pick words <span class="muted" id="pickCount"></span></b>
+          <div style="flex:0"><button class="secondary" id="selectAllBtn" style="white-space:nowrap">Select all</button></div>
+        </div>
+        <div id="pickList" style="margin-top:8px"></div>
+      </div>
+      <button class="full" id="saveQuizBtn">Save quiz</button>
+      <div id="buildMsg" class="msg"></div>
+    </div>
+
+    <!-- Taking a quiz -->
+    <div id="view-quiztake" class="hidden">
+      <div id="quizCard" class="card flash"></div>
+    </div>
+
+    <!-- Add word -->
+    <div id="view-add" class="hidden">
+      <div class="card">
+        <label>Tagalog word</label>
+        <input id="tagalog" placeholder="e.g. mahal">
+        <label>English meaning</label>
+        <input id="english" placeholder="e.g. love / expensive">
+        <div class="sub" style="margin-top:4px">Tip: separate different meanings with / — any of them counts as correct in quizzes.</div>
+        <label>Note or example (optional)</label>
+        <textarea id="note" rows="2" placeholder="e.g. Mahal kita = I love you"></textarea>
+
+        <label>Pronunciation (optional)</label>
+        <div class="row">
+          <button class="secondary" id="recBtn">🎙️ Record</button>
+          <button class="secondary hidden" id="clearRecBtn">Remove</button>
+        </div>
+        <audio id="recPreview" controls class="hidden" style="width:100%;margin-top:10px"></audio>
+
+        <div style="margin-top:18px"><button id="saveBtn" class="full">Save word</button></div>
+        <div id="addMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <!-- All words -->
+    <div id="view-words" class="hidden">
+      <div class="card" id="wordList"></div>
+    </div>
+
+    <!-- Progress -->
+    <div id="view-progress" class="hidden">
+      <div class="stats" id="stats"></div>
+      <div class="card" style="margin-top:14px">
+        <b>Flashcards — last 7 days</b>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="card">
+        <b>Recent quizzes</b>
+        <div id="recentQuizzes" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Days until a flashcard comes back, per box level
+const INTERVALS = [0, 1, 2, 4, 7, 14, 30];
+
+// ============================================================
+// 0. SETUP CHECKS (config lives in config.js)
+// ============================================================
+function fatal(msg) {
+  document.querySelector("main").innerHTML =
+    `<div class="card"><b>⚠️ Setup problem</b><p>${msg}</p></div>`;
+  throw new Error(msg);
+}
+if (location.protocol === "file:")
+  fatal("You opened the file directly. Run it through a local server (python3 -m http.server 8000) or GitHub Pages instead.");
+if (typeof supabase === "undefined")
+  fatal("The Supabase library didn't load. Check your internet connection.");
+if (typeof SUPABASE_URL === "undefined" || typeof SUPABASE_KEY === "undefined" || typeof LEARNER_ID === "undefined")
+  fatal("config.js is missing. Put it in the same folder as index.html (and upload it to GitHub too).");
+if (SUPABASE_KEY.startsWith("PASTE") || LEARNER_ID.startsWith("PASTE"))
+  fatal("Fill in SUPABASE_KEY and LEARNER_ID in config.js.");
+
+let sb;
+try { sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); }
+catch (e) { fatal("Supabase config error: " + e.message); }
+
+const $ = id => document.getElementById(id);
+let user = null;
+const isLearner = () => user && user.id === LEARNER_ID;
+
+// ============================================================
+// 1. AUTH
+// ============================================================
+async function init() {
+  const { data } = await sb.auth.getSession();
+  data.session ? onLogin(data.session.user) : showLogin();
+}
+function showLogin() {
+  $("login").classList.remove("hidden");
+  $("app").classList.add("hidden");
+}
+function onLogin(u) {
+  user = u;
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("whoami").textContent = "Logged in as " + u.email;
+  go("home");
+}
+$("loginBtn").onclick = async () => {
+  $("loginMsg").textContent = "";
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: $("email").value.trim(), password: $("password").value,
+  });
+  if (error) $("loginMsg").textContent = error.message; else onLogin(data.user);
+};
+$("password").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logoutBtn").onclick = async () => { await sb.auth.signOut(); showLogin(); };
+
+// ============================================================
+// 2. NAVIGATION
+// ============================================================
+const VIEWS = {
+  home: "Talunan 🧸", flash: "Flashcards", quizzes: "Quizzes", quizbuild: "New quiz",
+  quiztake: "Quiz", add: "Add a word", words: "Words", progress: "Progress",
+};
+let backTarget = "home";
+
+function go(view, back = "home") {
+  Object.keys(VIEWS).forEach(v => $("view-" + v).classList.toggle("hidden", v !== view));
+  $("pageTitle").textContent = VIEWS[view];
+  $("backBtn").classList.toggle("hidden", view === "home");
+  $("logoutBtn").classList.toggle("hidden", view !== "home");
+  $("whoami").classList.toggle("hidden", view !== "home");
+  backTarget = back;
+  window.scrollTo(0, 0);
+  if (view === "flash") loadPractice();
+  if (view === "quizzes") loadQuizzes();
+  if (view === "quizbuild") loadBuilder();
+  if (view === "words") loadWords();
+  if (view === "progress") loadProgress();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+$("backBtn").onclick = () => go(backTarget);
+
+// ============================================================
+// 3. AUDIO HELPERS
+// ============================================================
+const urlCache = {};
+async function playAudio(path) {
+  if (!urlCache[path]) {
+    const { data, error } = await sb.storage.from("audio").createSignedUrl(path, 3600);
+    if (error) return alert("Couldn't load audio: " + error.message);
+    urlCache[path] = data.signedUrl;
+  }
+  new Audio(urlCache[path]).play();
+}
+function pickMimeType() {
+  const options = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+  return options.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+}
+
+// ============================================================
+// 4. FLASHCARDS
+// ============================================================
+let queue = [], current = 0, reviewedThisSession = 0;
+
+async function loadPractice(anyway = false) {
+  const box = $("practiceCard");
+  box.innerHTML = "Loading…";
+  let q = sb.from("words").select("*");
+  q = anyway ? q.limit(200) : q.lte("due_at", new Date().toISOString()).order("due_at").limit(20);
+  const { data, error } = await q;
+  if (error) { box.innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+  queue = anyway ? shuffle(data).slice(0, 10) : data;
+  current = 0; reviewedThisSession = 0;
+  showCard();
+}
+
+function showCard() {
+  const box = $("practiceCard");
+  if (current >= queue.length) {
+    box.innerHTML = `
+      <div style="font-size:3rem">🎉</div>
+      <div class="word" style="font-size:1.5rem">${queue.length ? "Tapos na! (Done!)" : "All caught up!"}</div>
+      <div class="note">${reviewedThisSession ? reviewedThisSession + " cards reviewed" : "No cards due right now."}</div>
+      <div style="margin-top:20px"><button class="secondary" id="anywayBtn">Practise extra anyway</button></div>`;
+    $("anywayBtn").onclick = () => loadPractice(true);
+    return;
+  }
+  const w = queue[current];
+  box.innerHTML = `
+    <div class="counter">${current + 1} / ${queue.length}</div>
+    <div class="word">${esc(w.tagalog)}</div>
+    ${w.audio_path ? `<button class="play" id="playBtn">🔊 Listen</button>` : ""}
+    <div id="answer" class="hidden">
+      <div class="meaning">${esc(w.english)}</div>
+      ${w.note ? `<div class="note">${esc(w.note)}</div>` : ""}
+      <div class="row" style="margin-top:24px">
+        <button class="bad" id="againBtn">Again</button>
+        <button class="good" id="gotBtn">Got it</button>
+      </div>
+    </div>
+    <div id="revealWrap" style="margin-top:24px"><button id="revealBtn" class="full">Show answer</button></div>`;
+  if (w.audio_path) $("playBtn").onclick = () => playAudio(w.audio_path);
+  $("revealBtn").onclick = () => { $("answer").classList.remove("hidden"); $("revealWrap").classList.add("hidden"); };
+  $("againBtn").onclick = () => answerCard(w, false);
+  $("gotBtn").onclick = () => answerCard(w, true);
+}
+
+async function answerCard(w, correct) {
+  reviewedThisSession++;
+  if (isLearner()) {
+    const box = correct ? Math.min(w.box + 1, INTERVALS.length - 1) : 0;
+    const due = new Date(Date.now() + INTERVALS[box] * 86400000).toISOString();
+    await Promise.all([
+      sb.from("words").update({ box, due_at: due }).eq("id", w.id),
+      sb.from("reviews").insert({ word_id: w.id, correct }),
+    ]);
+  }
+  if (!correct) queue.push({ ...w, box: 0 });
+  current++;
+  showCard();
+}
+
+// ============================================================
+// 5. QUIZZES — list
+// ============================================================
+async function loadQuizzes() {
+  const list = $("quizList");
+  list.innerHTML = "Loading…";
+  const [qz, at] = await Promise.all([
+    sb.from("quizzes").select("id, title, direction, created_at, quiz_words(count)").order("created_at", { ascending: false }),
+    sb.from("quiz_attempts").select("quiz_id, score, total, taken_at").eq("user_id", LEARNER_ID).order("taken_at", { ascending: false }),
+  ]);
+  if (qz.error || at.error) { list.innerHTML = `<div class="err">${esc((qz.error || at.error).message)}</div>`; return; }
+  if (!qz.data.length) { list.innerHTML = `<div class="muted">No quizzes yet — create the first one!</div>`; return; }
+
+  const best = {}, last = {};
+  at.data.forEach(a => {
+    if (!last[a.quiz_id]) last[a.quiz_id] = a;
+    const pct = a.total ? a.score / a.total : 0;
+    if (!best[a.quiz_id] || pct > best[a.quiz_id].pct) best[a.quiz_id] = { ...a, pct };
+  });
+
+  list.innerHTML = "";
+  qz.data.forEach(q => {
+    const n = q.quiz_words?.[0]?.count ?? 0;
+    const b = best[q.id];
+    const row = document.createElement("div");
+    row.className = "w";
+    row.innerHTML = `
+      <div class="t"><b>${esc(q.title)}</b>
+        <span>${n} words · ${q.direction === "en_tl" ? "English → Tagalog" : "Tagalog → English"}
+        ${b ? ` · best ${b.score}/${b.total}` : " · not taken yet"}</span></div>
+      <button class="good take-b">Start</button>
+      <button class="secondary del-b">🗑️</button>`;
+    row.querySelector(".take-b").onclick = () => startQuiz(q);
+    row.querySelector(".del-b").onclick = async () => {
+      if (!confirm(`Delete quiz “${q.title}”? (The words themselves stay.)`)) return;
+      await sb.from("quizzes").delete().eq("id", q.id);
+      loadQuizzes();
+    };
+    list.appendChild(row);
+  });
+}
+$("newQuizBtn").onclick = () => go("quizbuild", "quizzes");
+
+// ============================================================
+// 6. QUIZZES — builder
+// ============================================================
+let pickWords = [];
+async function loadBuilder() {
+  $("quizTitle").value = ""; $("buildMsg").textContent = "";
+  const list = $("pickList");
+  list.innerHTML = "Loading…";
+  const { data, error } = await sb.from("words").select("id, tagalog, english").order("created_at", { ascending: false });
+  if (error) { list.innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+  pickWords = data;
+  if (!data.length) { list.innerHTML = `<div class="muted">Add some words first!</div>`; updatePickCount(); return; }
+  list.innerHTML = data.map(w => `
+    <label class="w" style="margin:0;color:var(--ink);font-size:1rem;cursor:pointer">
+      <input type="checkbox" value="${w.id}">
+      <div class="t"><b>${esc(w.tagalog)}</b><span>${esc(w.english)}</span></div>
+    </label>`).join("");
+  list.querySelectorAll("input").forEach(c => c.onchange = updatePickCount);
+  updatePickCount();
+}
+function checkedIds() { return [...$("pickList").querySelectorAll("input:checked")].map(c => Number(c.value)); }
+function updatePickCount() {
+  const n = checkedIds().length;
+  $("pickCount").textContent = `(${n} selected)`;
+  const boxes = $("pickList").querySelectorAll("input");
+  $("selectAllBtn").textContent = boxes.length && n === boxes.length ? "Clear all" : "Select all";
+}
+$("selectAllBtn").onclick = () => {
+  const boxes = [...$("pickList").querySelectorAll("input")];
+  const all = boxes.length && boxes.every(b => b.checked);
+  boxes.forEach(b => b.checked = !all);
+  updatePickCount();
+};
+$("saveQuizBtn").onclick = async () => {
+  const ids = checkedIds();
+  const title = $("quizTitle").value.trim() || "Quiz " + new Date().toLocaleDateString("en-SG", { day: "numeric", month: "short" });
+  if (!ids.length) { $("buildMsg").innerHTML = `<span class="err">Pick at least one word.</span>`; return; }
+
+  $("saveQuizBtn").disabled = true;
+  const { data: quiz, error } = await sb.from("quizzes").insert({ title, direction: $("quizDir").value }).select().single();
+  if (error) { $("buildMsg").innerHTML = `<span class="err">${esc(error.message)}</span>`; $("saveQuizBtn").disabled = false; return; }
+  const { error: e2 } = await sb.from("quiz_words").insert(ids.map(word_id => ({ quiz_id: quiz.id, word_id })));
+  $("saveQuizBtn").disabled = false;
+  if (e2) { $("buildMsg").innerHTML = `<span class="err">${esc(e2.message)}</span>`; return; }
+  go("quizzes");
+};
+
+// ============================================================
+// 7. QUIZZES — taking one
+// ============================================================
+let quiz = null, qItems = [], qIdx = 0, qResults = [];
+
+// Ignore capitals, spaces and accents. "love / expensive" accepts either; "(…)" is ignored.
+const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/\(.*?\)/g, "").toLowerCase().replace(/\s+/g, "");
+function isCorrect(given, expected) {
+  const g = norm(given);
+  return !!g && String(expected).split("/").some(opt => norm(opt) === g);
+}
+
+async function startQuiz(q) {
+  go("quiztake", "quizzes");
+  $("pageTitle").textContent = q.title;
+  const box = $("quizCard");
+  box.innerHTML = "Loading…";
+  const { data, error } = await sb.from("quiz_words").select("words(*)").eq("quiz_id", q.id);
+  if (error) { box.innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+  quiz = q;
+  qItems = shuffle(data.map(r => r.words).filter(Boolean));
+  qIdx = 0; qResults = [];
+  if (!qItems.length) { box.innerHTML = `<div class="muted">This quiz has no words left (they may have been deleted).</div>`; return; }
+  showQuestion();
+}
+
+function showQuestion() {
+  const w = qItems[qIdx];
+  const tlToEn = quiz.direction !== "en_tl";
+  const prompt = tlToEn ? w.tagalog : w.english;
+  $("quizCard").innerHTML = `
+    <div class="counter">Question ${qIdx + 1} / ${qItems.length} · Score ${qResults.filter(r => r.correct).length}</div>
+    <div class="sub" style="margin-top:10px">${tlToEn ? "What does this mean in English?" : "How do you say this in Tagalog?"}</div>
+    <div class="word">${esc(prompt)}</div>
+    ${tlToEn && w.audio_path ? `<button class="play" id="qPlay">🔊 Listen</button>` : ""}
+    <input id="qAnswer" placeholder="Type your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:20px;text-align:center;font-size:1.2rem">
+    <div id="qFeedback"></div>
+    <div style="margin-top:16px"><button id="qSubmit" class="full">Check</button></div>`;
+  if ($("qPlay")) $("qPlay").onclick = () => playAudio(w.audio_path);
+  const input = $("qAnswer");
+  input.focus();
+  input.addEventListener("keydown", e => { if (e.key === "Enter") $("qSubmit").click(); });
+  $("qSubmit").onclick = () => checkAnswer(w, tlToEn);
+}
+
+function checkAnswer(w, tlToEn) {
+  const input = $("qAnswer");
+  if (input.disabled) { nextQuestion(); return; }       // second press = Next
+  const given = input.value;
+  if (!given.trim()) { input.focus(); return; }
+  const expected = tlToEn ? w.english : w.tagalog;
+  const correct = isCorrect(given, expected);
+  qResults.push({ word_id: w.id, prompt: tlToEn ? w.tagalog : w.english, given, expected, correct });
+
+  input.disabled = true;
+  $("qFeedback").innerHTML = correct
+    ? `<div class="verdict ok">✅ Correct!${expected.includes("/") ? ` <span style="font-weight:400">(${esc(expected)})</span>` : ""}</div>`
+    : `<div class="verdict no">❌ Not quite — the answer is <b>${esc(expected)}</b></div>`;
+  if (!tlToEn && w.audio_path)
+    $("qFeedback").insertAdjacentHTML("beforeend", `<button class="play" id="qPlay2" style="margin-top:10px">🔊 Hear it</button>`);
+  if ($("qPlay2")) $("qPlay2").onclick = () => playAudio(w.audio_path);
+  $("qSubmit").textContent = qIdx + 1 < qItems.length ? "Next →" : "See score";
+  $("qSubmit").focus();
+}
+
+function nextQuestion() {
+  qIdx++;
+  if (qIdx < qItems.length) showQuestion(); else finishQuiz();
+}
+
+async function finishQuiz() {
+  const score = qResults.filter(r => r.correct).length, total = qResults.length;
+  const pct = Math.round(100 * score / total);
+  const wrong = qResults.filter(r => !r.correct);
+  const cheer = pct === 100 ? "Perfect! Galing! 🎉" : pct >= 70 ? "Ang galing mo! 👏" : pct >= 40 ? "Not bad, keep going 💪" : "Talunan… for now 🧸";
+  $("quizCard").innerHTML = `
+    <div class="sub">Final score</div>
+    <div class="score">${score} / ${total}</div>
+    <div style="font-size:1.1rem;margin-top:4px">${pct}% · ${cheer}</div>
+    ${wrong.length ? `<div style="text-align:left;margin-top:22px"><b>To review</b>
+      ${wrong.map(r => `<div class="w"><div class="t"><b>${esc(r.prompt)}</b>
+        <span>you typed “${esc(r.given)}” · answer: ${esc(r.expected)}</span></div></div>`).join("")}</div>` : ""}
+    <div class="row" style="margin-top:22px">
+      <button class="secondary" id="qRetry">Try again</button>
+      <button id="qDone">Done</button>
+    </div>
+    <div class="msg muted" id="qSaveMsg"></div>`;
+  $("qRetry").onclick = () => startQuiz(quiz);
+  $("qDone").onclick = () => go("quizzes");
+
+  if (isLearner()) {
+    const { error } = await sb.from("quiz_attempts").insert({ quiz_id: quiz.id, score, total, answers: qResults });
+    $("qSaveMsg").innerHTML = error ? `<span class="err">Score not saved: ${esc(error.message)}</span>` : "Score saved ✓";
+  } else {
+    $("qSaveMsg").textContent = "Practice run — only the learner's scores are saved.";
+  }
+}
+
+// ============================================================
+// 8. ADD WORD (with optional recording)
+// ============================================================
+let recorder = null, chunks = [], recordedBlob = null;
+
+$("recBtn").onclick = async () => {
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mimeType = pickMimeType();
+    recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recordedBlob = new Blob(chunks, { type: recorder.mimeType });
+      $("recPreview").src = URL.createObjectURL(recordedBlob);
+      $("recPreview").classList.remove("hidden");
+      $("clearRecBtn").classList.remove("hidden");
+      $("recBtn").textContent = "🎙️ Re-record";
+    };
+    recorder.start();
+    $("recBtn").innerHTML = `<span class="rec-dot"></span>Stop`;
+  } catch (e) {
+    $("addMsg").innerHTML = `<span class="err">Microphone not available: ${esc(e.message)}</span>`;
+  }
+};
+$("clearRecBtn").onclick = clearRecording;
+function clearRecording() {
+  recordedBlob = null;
+  $("recPreview").classList.add("hidden");
+  $("recPreview").removeAttribute("src");
+  $("clearRecBtn").classList.add("hidden");
+  $("recBtn").textContent = "🎙️ Record";
+}
+
+$("saveBtn").onclick = async () => {
+  const tagalog = $("tagalog").value.trim(), english = $("english").value.trim();
+  const note = $("note").value.trim() || null;
+  if (!tagalog || !english) { $("addMsg").innerHTML = `<span class="err">Fill in both the word and its meaning.</span>`; return; }
+  $("saveBtn").disabled = true;
+  $("addMsg").textContent = "Saving…";
+  const done = html => { $("addMsg").innerHTML = html; $("saveBtn").disabled = false; };
+
+  let audio_path = null;
+  if (recordedBlob) {
+    const ext = recordedBlob.type.includes("mp4") ? "m4a" : "webm";
+    audio_path = `${crypto.randomUUID()}.${ext}`;
+    const { error } = await sb.storage.from("audio").upload(audio_path, recordedBlob, { contentType: recordedBlob.type });
+    if (error) return done(`<span class="err">Audio upload failed: ${esc(error.message)}</span>`);
+  }
+  const { error } = await sb.from("words").insert({ tagalog, english, note, audio_path });
+  if (error) return done(`<span class="err">${esc(error.message)}</span>`);
+
+  $("tagalog").value = $("english").value = $("note").value = "";
+  clearRecording();
+  done(`Saved “${esc(tagalog)}” ✅`);
+};
+
+// ============================================================
+// 9. WORD LIST
+// ============================================================
+async function loadWords() {
+  const list = $("wordList");
+  list.innerHTML = "Loading…";
+  const { data, error } = await sb.from("words").select("*").order("created_at", { ascending: false });
+  if (error) { list.innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+  if (!data.length) { list.innerHTML = `<div class="muted">No words yet — add the first one!</div>`; return; }
+  list.innerHTML = "";
+  data.forEach(w => {
+    const row = document.createElement("div");
+    row.className = "w";
+    row.innerHTML = `
+      <div class="t"><b>${esc(w.tagalog)}</b><span>${esc(w.english)}</span></div>
+      ${w.audio_path ? `<button class="secondary play-b">🔊</button>` : ""}
+      <button class="secondary del-b">🗑️</button>`;
+    if (w.audio_path) row.querySelector(".play-b").onclick = () => playAudio(w.audio_path);
+    row.querySelector(".del-b").onclick = async () => {
+      if (!confirm(`Delete “${w.tagalog}”?`)) return;
+      if (w.audio_path) await sb.storage.from("audio").remove([w.audio_path]);
+      await sb.from("words").delete().eq("id", w.id);
+      loadWords();
+    };
+    list.appendChild(row);
+  });
+}
+
+// ============================================================
+// 10. PROGRESS
+// ============================================================
+async function loadProgress() {
+  $("stats").innerHTML = "Loading…";
+  const since = new Date(Date.now() - 90 * 86400000).toISOString();
+  const [rev, words, att] = await Promise.all([
+    sb.from("reviews").select("reviewed_at, correct").eq("user_id", LEARNER_ID)
+      .gte("reviewed_at", since).order("reviewed_at", { ascending: false }).limit(5000),
+    sb.from("words").select("box"),
+    sb.from("quiz_attempts").select("score, total, taken_at, quizzes(title)").eq("user_id", LEARNER_ID)
+      .order("taken_at", { ascending: false }).limit(5),
+  ]);
+  const err = rev.error || words.error || att.error;
+  if (err) { $("stats").innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+
+  const dayKey = d => new Date(d).toLocaleDateString("en-CA");
+  const perDay = {};
+  rev.data.forEach(r => {
+    const k = dayKey(r.reviewed_at);
+    perDay[k] = perDay[k] || { n: 0, ok: 0 };
+    perDay[k].n++; if (r.correct) perDay[k].ok++;
+  });
+  // Quizzes count towards the streak too
+  att.data.forEach(a => { const k = dayKey(a.taken_at); perDay[k] = perDay[k] || { n: 0, ok: 0 }; });
+
+  const today = dayKey(Date.now());
+  const t = perDay[today] || { n: 0, ok: 0 };
+  let streak = 0, d = new Date();
+  if (!perDay[today]) d.setDate(d.getDate() - 1);
+  while (perDay[dayKey(d)]) { streak++; d.setDate(d.getDate() - 1); }
+
+  const total = words.data.length;
+  const learned = words.data.filter(w => w.box >= 3).length;
+
+  $("stats").innerHTML = `
+    <div class="stat"><div class="n">${t.n}</div><div class="l">flashcards today</div></div>
+    <div class="stat"><div class="n">${t.n ? Math.round(100 * t.ok / t.n) + "%" : "–"}</div><div class="l">correct today</div></div>
+    <div class="stat"><div class="n">🔥 ${streak}</div><div class="l">day streak</div></div>
+    <div class="stat"><div class="n">${learned}<span style="font-size:1rem;color:var(--muted)"> / ${total}</span></div><div class="l">words learned</div></div>`;
+
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); days.push(x); }
+  const max = Math.max(1, ...days.map(x => (perDay[dayKey(x)] || { n: 0 }).n));
+  $("bars").innerHTML = days.map(x => {
+    const n = (perDay[dayKey(x)] || { n: 0 }).n;
+    return `<div class="bar" title="${n} cards"><div style="height:${(n / max) * 100}%"></div>
+            <span>${x.toLocaleDateString("en", { weekday: "short" })}</span></div>`;
+  }).join("");
+
+  $("recentQuizzes").innerHTML = att.data.length
+    ? att.data.map(a => `<div class="w"><div class="t"><b>${esc(a.quizzes?.title ?? "Deleted quiz")}</b>
+        <span>${new Date(a.taken_at).toLocaleDateString("en", { day: "numeric", month: "short" })}</span></div>
+        <b>${a.score}/${a.total}</b></div>`).join("")
+    : `<div class="muted">No quizzes taken yet.</div>`;
+}
+
+// ============================================================
+// Utils
+// ============================================================
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+init();
+</script>
+</body>
+</html>
