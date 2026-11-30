@@ -73,6 +73,8 @@
   .tile .ico { font-size: 2.6rem; }
   .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-dark); }
   .tile.wide { grid-column: span 2; min-height: 110px; background: #fff; }
+  .home-stat { grid-column: span 2; text-align: center; color: var(--on-navy-soft); font-size: 1.05rem; margin-bottom: 8px; }
+  .home-stat b { display: block; font-size: 3rem; color: var(--on-navy); line-height: 1.1; }
 
   /* Flashcard */
   .flash { text-align: center; padding: 36px 20px; }
@@ -141,6 +143,7 @@
 
     <!-- Home -->
     <div id="view-home" class="menu">
+      <div class="home-stat">Words learnt<b id="wordCount">…</b></div>
       <button class="tile" data-go="flash"><span class="ico">📚</span>Flashcards</button>
       <button class="tile" data-go="quizzes"><span class="ico">✏️</span>Quiz</button>
       <button class="tile" data-go="add"><span class="ico">➕</span>Add word</button>
@@ -303,6 +306,7 @@ function go(view, back = "home") {
   $("whoami").classList.toggle("hidden", view !== "home");
   backTarget = back;
   window.scrollTo(0, 0);
+  if (view === "home") loadWordCount();
   if (view === "flash") loadPractice();
   if (view === "quizzes") loadQuizzes();
   if (view === "quizbuild") loadBuilder();
@@ -315,6 +319,10 @@ $("backBtn").onclick = () => go(backTarget);
 // ============================================================
 // 3. AUDIO HELPERS
 // ============================================================
+async function loadWordCount() {
+  const { count, error } = await sb.from("words").select("*", { count: "exact", head: true });
+  $("wordCount").textContent = error ? "–" : count;
+}
 const urlCache = {};
 async function playAudio(path) {
   if (!urlCache[path]) {
