@@ -197,6 +197,9 @@
         <label>English meaning</label>
         <input id="english" placeholder="e.g. love / expensive">
         <div class="sub" style="margin-top:4px">Tip: separate different meanings with / — any of them counts as correct in quizzes.</div>
+        <label>Category (optional)</label>
+        <input id="category" list="catOptions" placeholder="e.g. Food, Feelings">
+        <datalist id="catOptions"></datalist>
         <label>Note or example (optional)</label>
         <textarea id="note" rows="2" placeholder="e.g. Mahal kita = I love you"></textarea>
 
@@ -309,6 +312,7 @@ function go(view, back = "home") {
   backTarget = back;
   window.scrollTo(0, 0);
   if (view === "home") loadWordCount();
+  if (view === "add") loadCategories();
   if (view === "flash") loadPractice();
   if (view === "quizzes") loadQuizzes();
   if (view === "quizbuild") loadBuilder();
@@ -317,7 +321,13 @@ function go(view, back = "home") {
 }
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
 $("backBtn").onclick = () => go(backTarget);
-
+const DEFAULT_CATS = ["Food & drinks", "Feelings", "Family & people", "Greetings", "Daily life", "Places"];
+async function loadCategories() {
+  const { data } = await sb.from("words").select("category");
+  const used = (data || []).map(w => w.category).filter(Boolean);
+  const cats = [...new Set([...DEFAULT_CATS, ...used])].sort();
+  $("catOptions").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+}
 // ============================================================
 // 3. AUDIO HELPERS
 // ============================================================
@@ -630,6 +640,7 @@ function clearRecording() {
 $("saveBtn").onclick = async () => {
   const tagalog = $("tagalog").value.trim(), english = $("english").value.trim();
   const note = $("note").value.trim() || null;
+  const category = $("category").value.trim() || null;
   if (!tagalog || !english) { $("addMsg").innerHTML = `<span class="err">Fill in both the word and its meaning.</span>`; return; }
   $("saveBtn").disabled = true;
   $("addMsg").textContent = "Saving…";
@@ -642,7 +653,7 @@ $("saveBtn").onclick = async () => {
     const { error } = await sb.storage.from("audio").upload(audio_path, recordedBlob, { contentType: recordedBlob.type });
     if (error) return done(`<span class="err">Audio upload failed: ${esc(error.message)}</span>`);
   }
-  const { error } = await sb.from("words").insert({ tagalog, english, note, audio_path });
+  const { error } = await sb.from("words").insert({ tagalog, english, note, audio_path, category });
   if (error) return done(`<span class="err">${esc(error.message)}</span>`);
 
   $("tagalog").value = $("english").value = $("note").value = "";
@@ -664,7 +675,7 @@ async function loadWords() {
     const row = document.createElement("div");
     row.className = "w";
     row.innerHTML = `
-      <div class="t"><b>${esc(w.tagalog)}</b><span>${esc(w.english)}</span></div>
+      <div class="t"><b>${esc(w.tagalog)}</b><span>${esc(w.english)}${w.category ? " · " + esc(w.category) : ""}</span></div>
       ${w.audio_path ? `<button class="secondary play-b">🔊</button>` : ""}
       <button class="secondary del-b">🗑️</button>`;
     if (w.audio_path) row.querySelector(".play-b").onclick = () => playAudio(w.audio_path);
